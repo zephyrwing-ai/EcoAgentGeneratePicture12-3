@@ -3,6 +3,8 @@ import { z } from "zod";
 export const providerModeSchema = z.enum(["mock", "volcengine"]);
 export type ProviderMode = z.infer<typeof providerModeSchema>;
 
+export const DEFAULT_PROVIDER_REQUEST_TIMEOUT_MS = 120_000;
+
 export const providerCapabilitySchema = z.enum([
   "prompt_extraction",
   "transcription",

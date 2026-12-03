@@ -1,5 +1,6 @@
 export {
   ProviderGatewayError,
+  providerErrorSummary,
   redactProviderDiagnostic
 } from "./errors.js";
 export {

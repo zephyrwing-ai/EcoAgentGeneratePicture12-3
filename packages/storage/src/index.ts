@@ -103,6 +103,13 @@ function abortReason(signal: AbortSignal): unknown {
   );
 }
 
+function abortError(signal: AbortSignal): Error {
+  const reason = signal.reason;
+  return reason instanceof Error
+    ? reason
+    : new DOMException("The storage operation was aborted", "AbortError");
+}
+
 function throwIfAborted(signal: AbortSignal | undefined): void {
   if (signal?.aborted === true) {
     throw abortReason(signal);
@@ -155,7 +162,9 @@ async function collectStream(
   let aborted = false;
   const onAbort = (): void => {
     aborted = true;
-    stream.destroy(abortReason(signal as AbortSignal));
+    if (signal !== undefined) {
+      stream.destroy(abortError(signal));
+    }
   };
 
   throwIfAborted(signal);
@@ -271,7 +280,7 @@ export class MinioObjectStore implements ObjectStore {
     const stream = await abortable(streamOperation, operation.signal);
 
     if (operation.signal?.aborted === true) {
-      stream.destroy(abortReason(operation.signal));
+      stream.destroy(abortError(operation.signal));
       throw abortReason(operation.signal);
     }
 

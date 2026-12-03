@@ -15,6 +15,8 @@ import { workerLogger } from "./logger.js";
 export type WorkerSignal = "SIGINT" | "SIGTERM";
 export type WorkerShutdownReason = WorkerSignal | "startup-failure";
 
+const KEEP_ALIVE_INTERVAL_MS = 2 ** 30;
+
 export type WorkerRuntime = {
   start(): Promise<void>;
   shutdown(reason: WorkerShutdownReason): Promise<void>;
@@ -93,15 +95,21 @@ export async function runWorker(
   runtime: WorkerRuntime,
   waitForSignal: () => Promise<WorkerSignal> = waitForShutdownSignal
 ): Promise<void> {
-  try {
-    await runtime.start();
-  } catch (error) {
-    await runtime.shutdown("startup-failure");
-    throw error;
-  }
+  const keepAlive = setInterval(() => undefined, KEEP_ALIVE_INTERVAL_MS);
 
-  const signal = await waitForSignal();
-  await runtime.shutdown(signal);
+  try {
+    try {
+      await runtime.start();
+    } catch (error) {
+      await runtime.shutdown("startup-failure");
+      throw error;
+    }
+
+    const signal = await waitForSignal();
+    await runtime.shutdown(signal);
+  } finally {
+    clearInterval(keepAlive);
+  }
 }
 
 async function main(): Promise<void> {

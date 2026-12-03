@@ -19,7 +19,7 @@
     "test:integration": "RUN_INTEGRATION_TESTS=1 pnpm --filter @eco/api exec vitest run test/integration",
     "db:generate": "pnpm --filter @eco/db prisma:generate",
     "docker:config": "docker compose config",
-    "docker:verify": "docker compose --profile tools run --rm verify",
+    "docker:verify": "docker compose --profile tools run --rm --build verify",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f --tail=200"

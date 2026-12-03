@@ -125,6 +125,42 @@ function createDeadlineSignal(
   };
 }
 
+function settleWithSignal<T>(
+  operation: Promise<T>,
+  signal: AbortSignal
+): Promise<T> {
+  const abortReason = (): unknown =>
+    signal.reason ??
+    new DOMException("The provider call was aborted", "AbortError");
+
+  if (signal.aborted) {
+    void operation.catch(() => undefined);
+    return Promise.reject(abortReason());
+  }
+
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = (): void => {
+      cleanup();
+      reject(abortReason());
+    };
+    const cleanup = (): void => {
+      signal.removeEventListener("abort", onAbort);
+    };
+
+    signal.addEventListener("abort", onAbort, { once: true });
+    operation.then(
+      (value) => {
+        cleanup();
+        resolve(value);
+      },
+      (error: unknown) => {
+        cleanup();
+        reject(error);
+      }
+    );
+  });
+}
+
 function readResponseBody(response: Response, maxBytes: number): Promise<Buffer> {
   if (response.body === null) {
     return Promise.resolve(Buffer.alloc(0));
@@ -508,7 +544,10 @@ class ProviderGatewayService implements ProviderGateway {
     reference: ProviderInputObject,
     signal: AbortSignal
   ): Promise<AdapterMediaInput> {
-    const stat = await this.#storage.statObject(reference.objectKey, { signal });
+    const stat = await settleWithSignal(
+      this.#storage.statObject(reference.objectKey, { signal }),
+      signal
+    );
 
     if (stat === null) {
       throw new AdapterProviderError(
@@ -533,10 +572,13 @@ class ProviderGatewayService implements ProviderGateway {
       );
     }
 
-    const data = await this.#storage.readObject(
-      reference.objectKey,
-      MAX_IMAGE_INPUT_BYTES,
-      { signal }
+    const data = await settleWithSignal(
+      this.#storage.readObject(
+        reference.objectKey,
+        MAX_IMAGE_INPUT_BYTES,
+        { signal }
+      ),
+      signal
     );
     const mimeType = assertImageInput(data, reference.mimeType);
     const digest = sha256Hex(data);
@@ -559,7 +601,10 @@ class ProviderGatewayService implements ProviderGateway {
     reference: ProviderInputObject,
     signal: AbortSignal
   ): Promise<AdapterMediaInput> {
-    const stat = await this.#storage.statObject(reference.objectKey, { signal });
+    const stat = await settleWithSignal(
+      this.#storage.statObject(reference.objectKey, { signal }),
+      signal
+    );
 
     if (stat === null) {
       throw new AdapterProviderError(
@@ -584,10 +629,13 @@ class ProviderGatewayService implements ProviderGateway {
       );
     }
 
-    const data = await this.#storage.readObject(
-      reference.objectKey,
-      MAX_AUDIO_INPUT_BYTES,
-      { signal }
+    const data = await settleWithSignal(
+      this.#storage.readObject(
+        reference.objectKey,
+        MAX_AUDIO_INPUT_BYTES,
+        { signal }
+      ),
+      signal
     );
     const mimeType = assertAudioInput(data, reference.mimeType);
     const digest = sha256Hex(data);
@@ -692,16 +740,22 @@ class ProviderGatewayService implements ProviderGateway {
     const digest = sha256Hex(data);
     const objectKey = resultKey(capability, digest, mimeType);
     try {
-      const stored = await this.#storage.putObject(
-        objectKey,
-        data,
-        mimeType,
-        {
-          "x-amz-meta-sha256": digest
-        },
-        { signal }
+      const stored = await settleWithSignal(
+        this.#storage.putObject(
+          objectKey,
+          data,
+          mimeType,
+          {
+            "x-amz-meta-sha256": digest
+          },
+          { signal }
+        ),
+        signal
       );
-      const stat = await this.#storage.statObject(objectKey, { signal });
+      const stat = await settleWithSignal(
+        this.#storage.statObject(objectKey, { signal }),
+        signal
+      );
 
       if (stat === null || stat.byteLength !== data.byteLength) {
         throw new AdapterProviderError(
@@ -719,9 +773,10 @@ class ProviderGatewayService implements ProviderGateway {
         );
       }
 
-      const readBack = await this.#storage.readObject(objectKey, undefined, {
+      const readBack = await settleWithSignal(
+        this.#storage.readObject(objectKey, undefined, { signal }),
         signal
-      });
+      );
       const readBackDigest = sha256Hex(readBack);
 
       if (
@@ -748,11 +803,24 @@ class ProviderGatewayService implements ProviderGateway {
   }
 
   async #removeInterruptedObject(objectKey: string): Promise<void> {
-    await this.#storage
-      .removeObject(objectKey, {
-        signal: AbortSignal.timeout(STORAGE_CLEANUP_TIMEOUT_MS)
-      })
-      .catch(() => undefined);
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort(
+        new DOMException("Storage cleanup exceeded its deadline", "AbortError")
+      );
+    }, STORAGE_CLEANUP_TIMEOUT_MS);
+    timer.unref();
+
+    try {
+      await settleWithSignal(
+        this.#storage.removeObject(objectKey, {
+          signal: controller.signal
+        }),
+        controller.signal
+      ).catch(() => undefined);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 

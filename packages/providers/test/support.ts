@@ -1,8 +1,9 @@
 import { Readable } from "node:stream";
-import type {
-  ProviderCallObserver,
-  ProviderCallRecord,
-  ProviderGateway
+import {
+  DEFAULT_PROVIDER_REQUEST_TIMEOUT_MS,
+  type ProviderCallObserver,
+  type ProviderCallRecord,
+  type ProviderGateway
 } from "@eco/contracts";
 import type {
   ObjectStat,
@@ -42,10 +43,65 @@ type StoredFixture = {
   metadata: Readonly<Record<string, string>>;
 };
 
+type Activity = {
+  readonly promise: Promise<void>;
+  fire(): void;
+};
+
+function createActivity(): Activity {
+  let resolve: (() => void) | undefined;
+  const promise = new Promise<void>((settle) => {
+    resolve = settle;
+  });
+
+  return {
+    promise,
+    fire: () => resolve?.()
+  };
+}
+
+function storageAbortError(signal: AbortSignal | undefined): unknown {
+  return (
+    signal?.reason ??
+    new DOMException("The storage operation was aborted", "AbortError")
+  );
+}
+
+function waitForAbort(signal: AbortSignal | undefined): Promise<never> {
+  if (signal === undefined) {
+    return Promise.reject(new Error("Storage test operation requires a signal"));
+  }
+  if (signal.aborted) {
+    return Promise.reject(storageAbortError(signal));
+  }
+
+  return new Promise<never>((_resolve, reject) => {
+    const onAbort = (): void => {
+      signal.removeEventListener("abort", onAbort);
+      reject(storageAbortError(signal));
+    };
+
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export class MemoryObjectStore implements ObjectStore {
   readonly objects = new Map<string, StoredFixture>();
   readonly removals: string[] = [];
+  readonly signals = {
+    put: [] as Array<AbortSignal | undefined>,
+    get: [] as Array<AbortSignal | undefined>,
+    stat: [] as Array<AbortSignal | undefined>,
+    read: [] as Array<AbortSignal | undefined>,
+    remove: [] as Array<AbortSignal | undefined>
+  };
+  readonly inputReadStarted = createActivity();
+  readonly resultWriteStarted = createActivity();
+  readonly resultReadBackStarted = createActivity();
   corruptResultReads = false;
+  stallInputRead = false;
+  stallResultWrite = false;
+  stallResultReadBack = false;
 
   seed(objectKey: string, body: Buffer, contentType: string): void {
     this.objects.set(objectKey, {
@@ -69,8 +125,16 @@ export class MemoryObjectStore implements ObjectStore {
     objectKey: string,
     body: Buffer,
     contentType: string,
-    metadata: Readonly<Record<string, string>> = {}
+    metadata: Readonly<Record<string, string>> = {},
+    operation: { signal?: AbortSignal } = {}
   ): Promise<StoredObject> {
+    this.signals.put.push(operation.signal);
+
+    if (this.stallResultWrite && objectKey.startsWith("provider-results/")) {
+      this.resultWriteStarted.fire();
+      return waitForAbort(operation.signal);
+    }
+
     this.objects.set(objectKey, {
       body: Buffer.from(body),
       contentType,
@@ -86,7 +150,11 @@ export class MemoryObjectStore implements ObjectStore {
     };
   }
 
-  async getObject(objectKey: string): Promise<Readable> {
+  async getObject(
+    objectKey: string,
+    operation: { signal?: AbortSignal } = {}
+  ): Promise<Readable> {
+    this.signals.get.push(operation.signal);
     const object = this.objects.get(objectKey);
     if (object === undefined) {
       throw new Error("Object not found");
@@ -95,7 +163,11 @@ export class MemoryObjectStore implements ObjectStore {
     return Readable.from([object.body]);
   }
 
-  async statObject(objectKey: string): Promise<ObjectStat | null> {
+  async statObject(
+    objectKey: string,
+    operation: { signal?: AbortSignal } = {}
+  ): Promise<ObjectStat | null> {
+    this.signals.stat.push(operation.signal);
     const object = this.objects.get(objectKey);
     if (object === undefined) {
       return null;
@@ -110,7 +182,29 @@ export class MemoryObjectStore implements ObjectStore {
     };
   }
 
-  async readObject(objectKey: string, maxBytes?: number): Promise<Buffer> {
+  async readObject(
+    objectKey: string,
+    maxBytes?: number,
+    operation: { signal?: AbortSignal } = {}
+  ): Promise<Buffer> {
+    this.signals.read.push(operation.signal);
+
+    if (
+      this.stallInputRead &&
+      !objectKey.startsWith("provider-results/")
+    ) {
+      this.inputReadStarted.fire();
+      return waitForAbort(operation.signal);
+    }
+
+    if (
+      this.stallResultReadBack &&
+      objectKey.startsWith("provider-results/")
+    ) {
+      this.resultReadBackStarted.fire();
+      return waitForAbort(operation.signal);
+    }
+
     const object = this.objects.get(objectKey);
     if (object === undefined) {
       throw new Error("Object not found");
@@ -130,7 +224,11 @@ export class MemoryObjectStore implements ObjectStore {
     return Buffer.from(object.body);
   }
 
-  async removeObject(objectKey: string): Promise<void> {
+  async removeObject(
+    objectKey: string,
+    operation: { signal?: AbortSignal } = {}
+  ): Promise<void> {
+    this.signals.remove.push(operation.signal);
     this.removals.push(objectKey);
     this.objects.delete(objectKey);
   }
@@ -160,7 +258,7 @@ export function mockSettings(
     asrResourceId: "volc.bigasr.auc_turbo",
     inputStaging: "tos",
     tos: undefined,
-    requestTimeoutMs: 10_000,
+    requestTimeoutMs: DEFAULT_PROVIDER_REQUEST_TIMEOUT_MS,
     ...overrides
   };
 }
@@ -187,7 +285,7 @@ export function liveSettings(
       accessKey: "test-access-key",
       secretKey: "test-secret-key"
     },
-    requestTimeoutMs: 10_000,
+    requestTimeoutMs: DEFAULT_PROVIDER_REQUEST_TIMEOUT_MS,
     ...overrides
   };
 }
@@ -206,8 +304,15 @@ type FakeVolcOptions = {
   chatError?: {
     status: number;
     message: string;
+    code?: string;
   };
   invalidChatContent?: boolean;
+  echoChatRequest?: boolean;
+  stallChat?: boolean;
+  sceneError?: {
+    status: number;
+    message: string;
+  };
 };
 
 function requestMethod(input: RequestInfo | URL, init: RequestInit | undefined): string {
@@ -229,6 +334,24 @@ function jsonResponse(value: unknown, headers: Record<string, string> = {}): Res
       "content-type": "application/json",
       ...headers
     }
+  });
+}
+
+function stalledResponse(signal: AbortSignal | null | undefined): Promise<Response> {
+  if (signal === null || signal === undefined) {
+    return Promise.reject(new Error("Stalled provider request requires a signal"));
+  }
+  if (signal.aborted) {
+    return Promise.reject(signal.reason);
+  }
+
+  return new Promise<Response>((_resolve, reject) => {
+    const onAbort = (): void => {
+      signal.removeEventListener("abort", onAbort);
+      reject(signal.reason);
+    };
+
+    signal.addEventListener("abort", onAbort, { once: true });
   });
 }
 
@@ -263,11 +386,36 @@ export function createVolcFixture(options: FakeVolcOptions = {}): {
     }
 
     if (url === "https://ark.test/api/v3/chat/completions") {
+      if (options.stallChat === true) {
+        return stalledResponse(init?.signal);
+      }
+
+      if (options.echoChatRequest === true) {
+        const requestBody =
+          typeof init?.body === "string" ? init.body : "";
+        return new Response(
+          JSON.stringify({
+            error: {
+              message: `request rejected; original body: ${requestBody}`
+            }
+          }),
+          {
+            status: 400,
+            headers: {
+              "content-type": "application/json"
+            }
+          }
+        );
+      }
+
       if (options.chatError !== undefined) {
         return new Response(
           JSON.stringify({
             error: {
-              message: options.chatError.message
+              message: options.chatError.message,
+              ...(options.chatError.code === undefined
+                ? {}
+                : { code: options.chatError.code })
             }
           }),
           {
@@ -302,6 +450,22 @@ export function createVolcFixture(options: FakeVolcOptions = {}): {
     }
 
     if (url === "https://ark.test/api/v3/images/generations") {
+      if (options.sceneError !== undefined) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              message: options.sceneError.message
+            }
+          }),
+          {
+            status: options.sceneError.status,
+            headers: {
+              "content-type": "application/json"
+            }
+          }
+        );
+      }
+
       return jsonResponse({
         model: "doubao-seedream-5-5-261028",
         data: [
@@ -380,6 +544,11 @@ export async function createMockFixture(options: {
   observer: CapturingObserver;
   imageKey: string;
   audioKey: string;
+  createTimeoutGateway(): ProviderGateway;
+  createZeroSuccessGateway(): Promise<{
+    gateway: ProviderGateway;
+    imageKey: string;
+  }>;
 }> {
   const storage = new MemoryObjectStore();
   const imageKey = "products/product.png";
@@ -394,7 +563,34 @@ export async function createMockFixture(options: {
     ...(options.mock === undefined ? {} : { mock: options.mock })
   });
 
-  return { gateway, storage, observer, imageKey, audioKey };
+  return {
+    gateway,
+    storage,
+    observer,
+    imageKey,
+    audioKey,
+    createTimeoutGateway: () =>
+      createProviderGateway({
+        settings: mockSettings(),
+        storage,
+        observer: new CapturingObserver(),
+        mock: {
+          scenario: "timeout"
+        }
+      }),
+    createZeroSuccessGateway: async () => {
+      const fixture = await createMockFixture({
+        mock: {
+          scenario: "partial_success"
+        }
+      });
+
+      return {
+        gateway: fixture.gateway,
+        imageKey: fixture.imageKey
+      };
+    }
+  };
 }
 
 export async function createVolcGatewayFixture(options: {
@@ -407,6 +603,11 @@ export async function createVolcGatewayFixture(options: {
   imageKey: string;
   audioKey: string;
   requests: CapturedRequest[];
+  createTimeoutGateway(): ProviderGateway;
+  createZeroSuccessGateway(): Promise<{
+    gateway: ProviderGateway;
+    imageKey: string;
+  }>;
 }> {
   const storage = new MemoryObjectStore();
   const imageKey = "products/product.png";
@@ -428,6 +629,33 @@ export async function createVolcGatewayFixture(options: {
     observer,
     imageKey,
     audioKey,
-    requests: fake.requests
+    requests: fake.requests,
+    createTimeoutGateway: () => {
+      const stalled = createVolcFixture({
+        stallChat: true
+      });
+
+      return createProviderGateway({
+        settings: liveSettings(),
+        storage,
+        observer: new CapturingObserver(),
+        fetchImpl: stalled.fetchImpl
+      });
+    },
+    createZeroSuccessGateway: async () => {
+      const fixture = await createVolcGatewayFixture({
+        fake: {
+          sceneError: {
+            status: 429,
+            message: "content generation quota exhausted"
+          }
+        }
+      });
+
+      return {
+        gateway: fixture.gateway,
+        imageKey: fixture.imageKey
+      };
+    }
   };
 }

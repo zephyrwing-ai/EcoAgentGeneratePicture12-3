@@ -82,7 +82,11 @@ describe("gateway result boundary", () => {
   it.each([
     [401, "invalid credentials", "PROVIDER_AUTH_FAILED", false],
     [402, "quota exhausted", "PROVIDER_QUOTA_EXCEEDED", false],
-    [429, "too many requests", "PROVIDER_RATE_LIMITED", true],
+    [408, "request timed out", "PROVIDER_TIMEOUT", true],
+    [429, "content generation quota exhausted", "PROVIDER_RATE_LIMITED", true],
+    [503, "content generation temporarily unavailable", "PROVIDER_UNAVAILABLE", true],
+    [500, "internal content update", "PROVIDER_UNAVAILABLE", true],
+    [400, "invalid image content type", "PROVIDER_INVALID_INPUT", false],
     [400, "content policy rejected", "PROVIDER_CONTENT_REJECTED", false]
   ] as const)(
     "normalizes HTTP %s to %s",
@@ -132,6 +136,35 @@ describe("gateway result boundary", () => {
     ).rejects.toMatchObject({
       code: "PROVIDER_INVALID_OUTPUT",
       retryable: true
+    });
+  });
+
+  it("classifies an explicit content policy code before generic input", async () => {
+    const { gateway } = await createVolcGatewayFixture({
+      fake: {
+        chatError: {
+          status: 400,
+          message: "request rejected",
+          code: "ContentPolicyViolation"
+        }
+      }
+    });
+
+    await expect(
+      gateway.extractPrompt(
+        {
+          task: "fact_extraction",
+          facts: {},
+          transcript: "",
+          userMessage: "extract"
+        },
+        {
+          requestId: "req_volc_content_code"
+        }
+      )
+    ).rejects.toMatchObject({
+      code: "PROVIDER_CONTENT_REJECTED",
+      retryable: false
     });
   });
 
@@ -243,12 +276,7 @@ describe("gateway result boundary", () => {
   it("records redacted telemetry without URLs, keys, or provider input", async () => {
     const { gateway, observer } = await createVolcGatewayFixture({
       fake: {
-        chatError: {
-          status: 400,
-          message:
-            "bad image https://results.example.test/private.png?X-Amz-Signature=secret " +
-            "api_key=hidden-key"
-        }
+        echoChatRequest: true
       }
     });
 
@@ -269,19 +297,22 @@ describe("gateway result boundary", () => {
       .catch((caught: unknown) => caught);
 
     expect(error).toMatchObject({
-      code: "PROVIDER_INVALID_INPUT"
+      code: "PROVIDER_INVALID_INPUT",
+      summary: "Provider rejected the input"
     });
 
     const serialized = JSON.stringify(observer.calls);
-    expect(serialized).not.toContain("https://");
-    expect(serialized).not.toContain("hidden-key");
     expect(serialized).not.toContain("provider-input-must-not-be-recorded");
     expect(serialized).not.toContain("private transcript");
+    expect(serialized).not.toContain("private prompt");
     expect(observer.calls[0]).toMatchObject({
       capability: "prompt_extraction",
       status: "failed",
-      normalizedErrorCode: "PROVIDER_INVALID_INPUT"
+      normalizedErrorCode: "PROVIDER_INVALID_INPUT",
+      rawErrorSummary: "Provider rejected the input"
     });
-    expect(JSON.stringify(error)).not.toContain("https://");
+    expect(JSON.stringify(error)).not.toContain(
+      "provider-input-must-not-be-recorded"
+    );
   });
 });

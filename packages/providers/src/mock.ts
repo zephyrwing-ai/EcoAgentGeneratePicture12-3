@@ -65,6 +65,28 @@ async function waitFor(milliseconds: number, signal: AbortSignal | undefined): P
   });
 }
 
+async function waitForAbort(signal: AbortSignal | undefined): Promise<never> {
+  if (signal === undefined) {
+    throw new AdapterProviderError(
+      "PROVIDER_TIMEOUT",
+      "Mock timeout requires a provider call deadline"
+    );
+  }
+
+  if (signal.aborted) {
+    throw abortError();
+  }
+
+  return new Promise<never>((_resolve, reject) => {
+    const onAbort = (): void => {
+      signal.removeEventListener("abort", onAbort);
+      reject(abortError());
+    };
+
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 function mockImage(index: number): Buffer {
   const suffix = Buffer.alloc(index + 1);
   return Buffer.concat([MOCK_IMAGE_PNG, suffix]);
@@ -234,7 +256,7 @@ export class MockProviderAdapter implements ProviderAdapter {
     const mode = this.#modeFor(capability);
 
     if (mode === "timeout") {
-      await waitFor(60_000, context.signal);
+      await waitForAbort(context.signal);
     }
 
     if (this.#latencyMs > 0) {

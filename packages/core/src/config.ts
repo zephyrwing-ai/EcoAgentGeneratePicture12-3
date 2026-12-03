@@ -1,4 +1,7 @@
-import type { ProviderMode } from "@eco/contracts";
+import {
+  DEFAULT_PROVIDER_REQUEST_TIMEOUT_MS,
+  type ProviderMode
+} from "@eco/contracts";
 import { z } from "zod";
 
 const logLevelSchema = z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]);
@@ -33,7 +36,11 @@ const providerEnvironmentSchema = z.object({
   TOS_BUCKET_STAGING: optionalEnvironmentValue,
   TOS_ACCESS_KEY: optionalEnvironmentValue,
   TOS_SECRET_KEY: optionalEnvironmentValue,
-  PROVIDER_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1_000).default(120_000)
+  PROVIDER_REQUEST_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .default(DEFAULT_PROVIDER_REQUEST_TIMEOUT_MS)
 });
 
 const storageEnvironmentSchema = z.object({

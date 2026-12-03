@@ -13,7 +13,10 @@ import type {
   AdapterTranscriptionResult,
   ProviderAdapter
 } from "./adapter.js";
-import { AdapterProviderError, redactProviderDiagnostic } from "./errors.js";
+import {
+  AdapterProviderError,
+  providerErrorSummary
+} from "./errors.js";
 import type { ProviderInputStager } from "./staging.js";
 
 const MEDIAKIT_BASE_URL = "https://mediakit.cn-beijing.volces.com/api/v1";
@@ -51,6 +54,34 @@ function numberValue(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
+type ProviderHttpErrorDetails = {
+  code?: string;
+  message: string;
+};
+
+const contentPolicyPatterns: readonly RegExp[] = [
+  /content[ _-]?policy(?:[ _-]?(?:violation|rejected|denied|error|failure))?/i,
+  /\bcontent[ _-]?moderation\b/i,
+  /\bcontent[ _-]?filter(?:ed|ing)?\b/i,
+  /\bsafety[ _-]?(?:policy|filter)\b/i,
+  /sensitive[ _-]?(?:content|input|text|image)(?:[ _-]?detected)?/i,
+  /(?:内容|文本)(?:安全|审核|违规)/,
+  /审核(?:不通过|拒绝|未通过)/,
+  /(?:敏感|违规)(?:内容|信息|文本)/
+];
+
+const explicitInputCodePattern =
+  /(?:invalid|malformed|unsupported|bad[_-]?request|missing[_-]?(?:parameter|input))/i;
+
+function errorCodeFromPayload(payload: unknown): string | undefined {
+  if (!isRecord(payload)) {
+    return undefined;
+  }
+
+  const error = isRecord(payload.error) ? payload.error : undefined;
+  return stringValue(error?.code) ?? stringValue(payload.code);
+}
+
 function messageFromPayload(payload: unknown): string {
   if (!isRecord(payload)) {
     return "";
@@ -65,27 +96,15 @@ function messageFromPayload(payload: unknown): string {
   );
 }
 
-function classifyHttpError(status: number, summary: string): AdapterProviderError["code"] {
-  const normalized = summary.toLowerCase();
+function isContentPolicyFailure(details: ProviderHttpErrorDetails): boolean {
+  const diagnostic = `${details.code ?? ""} ${details.message}`;
+  return contentPolicyPatterns.some((pattern) => pattern.test(diagnostic));
+}
 
-  if (
-    normalized.includes("content") ||
-    normalized.includes("sensitive") ||
-    normalized.includes("policy") ||
-    normalized.includes("审核") ||
-    normalized.includes("风险")
-  ) {
-    return "PROVIDER_CONTENT_REJECTED";
-  }
-
-  if (
-    normalized.includes("quota") ||
-    normalized.includes("insufficient balance") ||
-    normalized.includes("resource exhausted")
-  ) {
-    return "PROVIDER_QUOTA_EXCEEDED";
-  }
-
+function classifyHttpError(
+  status: number,
+  details: ProviderHttpErrorDetails
+): AdapterProviderError["code"] {
   if (status === 401 || status === 403) {
     return "PROVIDER_AUTH_FAILED";
   }
@@ -101,7 +120,30 @@ function classifyHttpError(status: number, summary: string): AdapterProviderErro
   if (status >= 500) {
     return "PROVIDER_UNAVAILABLE";
   }
-  if (status === 400 || status === 404 || status === 413 || status === 422) {
+  if (status === 413) {
+    return "PROVIDER_INVALID_INPUT";
+  }
+  if (
+    details.code !== undefined &&
+    isContentPolicyFailure({ message: details.code })
+  ) {
+    return "PROVIDER_CONTENT_REJECTED";
+  }
+  if (
+    details.code !== undefined &&
+    explicitInputCodePattern.test(details.code)
+  ) {
+    return "PROVIDER_INVALID_INPUT";
+  }
+  if (isContentPolicyFailure(details)) {
+    return "PROVIDER_CONTENT_REJECTED";
+  }
+  if (
+    status === 400 ||
+    status === 404 ||
+    status === 409 ||
+    status === 422
+  ) {
     return "PROVIDER_INVALID_INPUT";
   }
 
@@ -317,9 +359,12 @@ export class VolcProviderAdapter implements ProviderAdapter {
       const providerMessage = response.headers.get("x-api-message") ?? text;
 
       if (!response.ok || (statusCode !== null && statusCode !== "20000000")) {
+        const code = classifyHttpError(response.status, {
+          message: providerMessage
+        });
         throw new AdapterProviderError(
-          classifyHttpError(response.status, providerMessage),
-          `Volc transcription failed: ${providerMessage}`
+          code,
+          providerErrorSummary(code)
         );
       }
 
@@ -377,9 +422,15 @@ export class VolcProviderAdapter implements ProviderAdapter {
       const imageUrl = stringValue(result?.image_url);
 
       if (payload.success !== true || imageUrl === undefined) {
+        const message = messageFromPayload(payload);
+        const providerCode = errorCodeFromPayload(payload);
+        const code = classifyHttpError(400, {
+          ...(providerCode === undefined ? {} : { code: providerCode }),
+          message
+        });
         throw new AdapterProviderError(
-          classifyHttpError(400, messageFromPayload(payload)),
-          `MediaKit cutout failed: ${messageFromPayload(payload) || "missing result"}`
+          code,
+          providerErrorSummary(code)
         );
       }
 
@@ -450,16 +501,11 @@ export class VolcProviderAdapter implements ProviderAdapter {
         const data = Array.isArray(payload.data) ? payload.data : [];
         const item = isRecord(data[0]) ? data[0] : undefined;
         const imageUrl = stringValue(item?.url);
-        const itemError = isRecord(item?.error) ? item.error : undefined;
 
         if (imageUrl === undefined) {
-          const summary =
-            stringValue(itemError?.message) ??
-            stringValue(payload.message) ??
-            "Volc scene generation returned no image URL";
           throw new AdapterProviderError(
             "PROVIDER_INVALID_OUTPUT",
-            summary
+            providerErrorSummary("PROVIDER_INVALID_OUTPUT")
           );
         }
 
@@ -489,16 +535,9 @@ export class VolcProviderAdapter implements ProviderAdapter {
 
         failures.push({
           code: normalized.code,
-          message: redactProviderDiagnostic(normalized.summary),
+          message: providerErrorSummary(normalized.code),
           retryable: normalized.retryable
         });
-      }
-    }
-
-    if (artifacts.length === 0 && failures.length > 0) {
-      const failure = failures[0];
-      if (failure !== undefined) {
-        throw new AdapterProviderError(failure.code, failure.message);
       }
     }
 
@@ -537,13 +576,17 @@ export class VolcProviderAdapter implements ProviderAdapter {
         payload = text;
       }
 
-      const summary =
+      const message =
         messageFromPayload(payload) ||
-        (typeof payload === "string" ? payload : "") ||
-        `HTTP ${response.status}`;
+        (typeof payload === "string" ? payload : "");
+      const providerCode = errorCodeFromPayload(payload);
+      const code = classifyHttpError(response.status, {
+        ...(providerCode === undefined ? {} : { code: providerCode }),
+        message
+      });
       throw new AdapterProviderError(
-        classifyHttpError(response.status, summary),
-        `Provider request failed with HTTP ${response.status}: ${summary}`
+        code,
+        providerErrorSummary(code)
       );
     }
 

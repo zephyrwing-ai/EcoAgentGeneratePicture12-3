@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
-import type { ProviderGateway } from "@eco/contracts";
+import { describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_PROVIDER_REQUEST_TIMEOUT_MS,
+  type ProviderGateway
+} from "@eco/contracts";
 import type { MemoryObjectStore } from "./support.js";
 
 export type ProviderContractFixture = {
@@ -8,6 +11,11 @@ export type ProviderContractFixture = {
   storage: MemoryObjectStore;
   imageKey: string;
   audioKey: string;
+  createTimeoutGateway(): ProviderGateway;
+  createZeroSuccessGateway(): Promise<{
+    gateway: ProviderGateway;
+    imageKey: string;
+  }>;
 };
 
 export function defineProviderContractTests(
@@ -109,6 +117,64 @@ export function defineProviderContractTests(
           storage.objects.has(artifact.objectKey)
         )
       ).toBe(true);
+    });
+
+    it("normalizes the default timeout scenario to PROVIDER_TIMEOUT", async () => {
+      const { createTimeoutGateway } = await createFixture();
+      const gateway = createTimeoutGateway();
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout"]
+      });
+
+      try {
+        const rejection = expect(
+          gateway.extractPrompt(
+            {
+              task: "fact_extraction",
+              facts: {},
+              transcript: "",
+              userMessage: "timeout"
+            },
+            {
+              requestId: "req_contract_default_timeout"
+            }
+          )
+        ).rejects.toMatchObject({
+          code: "PROVIDER_TIMEOUT",
+          retryable: true
+        });
+
+        await vi.advanceTimersByTimeAsync(DEFAULT_PROVIDER_REQUEST_TIMEOUT_MS);
+        await rejection;
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("treats a scene generation with zero successes as a failed call", async () => {
+      const fixture = await createFixture();
+      const { gateway, imageKey } = await fixture.createZeroSuccessGateway();
+
+      await expect(
+        gateway.generateScenes(
+          {
+            prompt: "A scene with no successful artifacts",
+            references: [
+              {
+                objectKey: imageKey,
+                mimeType: "image/png"
+              }
+            ],
+            count: 1
+          },
+          {
+            requestId: "req_contract_zero_success"
+          }
+        )
+      ).rejects.toMatchObject({
+        code: "PROVIDER_RATE_LIMITED",
+        retryable: true
+      });
     });
 
     it("cancels every capability through the same signal contract", async () => {
