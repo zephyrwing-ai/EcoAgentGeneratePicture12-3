@@ -1,0 +1,22 @@
+step 1 action: chromium: 首页 200；真实同源状态请求 503，带 X-Request-Id；显示可重试的错误。
+step 2 action: {"route":"/login","status":404,"final":"/login","title":"404: This page could not be found."}
+step 3 action: {"route":"/products","status":404,"final":"/products","title":"EcoAgent | 箱包电商生图"}
+step 4 action: {"route":"/products/00000000-0000-4000-8000-000000000001","status":404,"final":"/products/00000000-0000-4000-8000-000000000001","title":"404: This page could not be found."}
+step 5 action: {"route":"/jobs/new","status":404,"final":"/jobs/new","title":"EcoAgent | 箱包电商生图"}
+step 6 action: {"route":"/jobs/00000000-0000-4000-8000-000000000002","status":404,"final":"/jobs/00000000-0000-4000-8000-000000000002","title":"404: This page could not be found."}
+step 7 action: {"route":"/history","status":404,"final":"/history","title":"EcoAgent | 箱包电商生图"}
+step 8 action: {"route":"/account","status":404,"final":"/account","title":"404: This page could not be found."}
+step 9 action: {"route":"/admin/users","status":404,"final":"/admin/users","title":"404: This page could not be found."}
+step 10 action: {"route":"/admin/jobs","status":404,"final":"/admin/jobs","title":"404: This page could not be found."}
+step 11 action: {"route":"/admin/jobs/00000000-0000-4000-8000-000000000002","status":404,"final":"/admin/jobs/00000000-0000-4000-8000-000000000002","title":"404: This page could not be found."}
+step 12 action: {"route":"/admin/overview","status":404,"final":"/admin/overview","title":"404: This page could not be found."}
+step 13 action: {"route":"/admin/audit","status":404,"final":"/admin/audit","title":"EcoAgent | 箱包电商生图"}
+step 14 action: 慢响应：先展示加载状态。
+step 15 action: 模拟契约正常响应：渲染全部正常及 3 张组件卡片。
+step 16 action: 虚拟时间推进 10 秒触发轮询：刷新为部分降级。
+step 17 action: 模拟隐藏时 20 秒无请求；恢复可见立即请求并展示核心异常。
+step 18 action: 390px + 非 JSON 503：界面显示 "Unexpected token '<', \"<html>Temp\"... is not valid JSON"；Tab 抵达重试，按钮 102×44。
+step 19 action: 键盘重试请求等待期间：disabled=false, loading=0, error=1。
+step 20 action: 键盘重试成功恢复；移动布局 {"width":390,"documentWidth":390,"columns":"364px","focus":"BODY"}。
+step 21 action: 合法 JSON、字段不合规：显示契约错误。
+step 22 action: FINAL_RESPONSE: 路由 12/12 返回 404；已检查状态面板 3 种状态、轮询、键盘重试和 390px。

@@ -1,0 +1,7 @@
+step 1 action: Web http://127.0.0.1:33043 (chromium) 路由结果: [["/login",404,"/login","404"],["/products",404,"/products","404"],["/products/demo",404,"/products/demo","404"],["/jobs/new",200,"/jobs/new","任务 new"],["/jobs/job_fixture",200,"/jobs/job_fixture","任务 job_fixture"],["/history",404,"/history","404"],["/account",404,"/account","404"],["/admin/users",404,"/admin/users","404"],["/admin/jobs",404,"/admin/jobs","404"],["/admin/jobs/demo",404,"/admin/jobs/demo","404"],["/admin/overview",404,"/admin/overview","404"],["/admin/audit",404,"/admin/audit","404"]]
+step 2 action: 排队：有队列位次、等待和五阶段/四槽位；取消按钮数 0。
+step 3 action: 2 秒轮询带 If-None-Match 接收 304 并保留画面，隐藏暂停、恢复立即读取；部分完成有 3 张下载、失败提示 "生成服务短时限流，成功图片保持可用；稍后重试这个槽位。"，单张重试按钮数 0。
+step 4 action: 刷新后恢复部分完成；历史版本、对照槽位、键盘全屏/右键切换/Esc 归焦、单图与整套下载入口均可操作（合成测试响应，未验证真实文件或 ZIP 内容）。
+step 5 action: 390px 任务页：{"width":390,"content":390,"grid":"366px"}。
+step 6 action: 模拟 403：无法查看这个任务，返回历史链接 /history。
+step 7 action: FINAL_RESPONSE: 完成任务工作台 Mock API 交互验证；其余业务路由与真实后端不纳入通过结论。
