@@ -14,9 +14,11 @@
     "@eco/contracts": "workspace:*",
     "@eco/core": "workspace:*",
     "@eco/db": "workspace:*",
+    "@eco/imaging": "workspace:*",
     "@eco/providers": "workspace:*",
     "@eco/storage": "workspace:*",
-    "fastify": "^5.5.0"
+    "fastify": "^5.5.0",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

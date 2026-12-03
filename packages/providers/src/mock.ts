@@ -122,7 +122,7 @@ export class MockProviderAdapter implements ProviderAdapter {
 
     const structured =
       request.task === "fact_extraction"
-        ? { facts: request.facts }
+        ? mockFactExtraction(request.transcript)
         : {
             prompt: "Use the confirmed product facts in a clean ecommerce scene.",
             facts: request.facts
@@ -277,4 +277,82 @@ export class MockProviderAdapter implements ProviderAdapter {
       );
     }
   }
+}
+
+function mockFactExtraction(transcript: string): {
+  candidates: Array<{
+    fieldKey: string;
+    value: unknown;
+    evidenceText: string;
+    confidence: number;
+    requiresConfirmation: boolean;
+  }>;
+  missingFields: string[];
+} {
+  const candidates: Array<{
+    fieldKey: string;
+    value: unknown;
+    evidenceText: string;
+    confidence: number;
+    requiresConfirmation: boolean;
+  }> = [];
+  const patterns: Array<{
+    fieldKey: string;
+    expression: RegExp;
+    value: (match: RegExpExecArray) => unknown;
+  }> = [
+    {
+      fieldKey: "capacityLiters",
+      expression: /(\d+(?:\.\d+)?)\s*(?:升|L|l)/,
+      value: (match) => Number(match[1])
+    },
+    {
+      fieldKey: "durationHours",
+      expression: /(\d+(?:\.\d+)?)\s*(?:小时|h)/,
+      value: (match) => Number(match[1])
+    },
+    {
+      fieldKey: "currentPriceMinor",
+      expression: /(?:售价|价格|¥|￥)\s*(\d+(?:\.\d+)?)/,
+      value: (match) => Math.round(Number(match[1]) * 100)
+    },
+    {
+      fieldKey: "outerMaterial",
+      expression: /(牛津布|涤纶|尼龙|帆布)/,
+      value: (match) => match[1]
+    },
+    {
+      fieldKey: "insulationMaterial",
+      expression: /(EPE|珍珠棉|铝箔|保温棉)/i,
+      value: (match) => match[1]
+    }
+  ];
+
+  for (const pattern of patterns) {
+    const match = pattern.expression.exec(transcript);
+    if (match === null) {
+      continue;
+    }
+    const value = pattern.value(match);
+    if (value === undefined) {
+      continue;
+    }
+    candidates.push({
+      fieldKey: pattern.fieldKey,
+      value,
+      evidenceText: match[0],
+      confidence: 0.86,
+      requiresConfirmation: true
+    });
+  }
+
+  const present = new Set(candidates.map((candidate) => candidate.fieldKey));
+  const missingFields = [
+    "currentPriceMinor",
+    "durationHours",
+    "capacityLiters",
+    "outerMaterial"
+  ].filter((fieldKey) => !present.has(fieldKey));
+
+  return { candidates, missingFields };
 }

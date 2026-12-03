@@ -12,13 +12,19 @@ function readyVersion(
   reason: GenerationOutputVersion["reason"] = "initial"
 ): GenerationOutputVersion {
   const outputId = `output_${outputIndex + 1}`;
+  const createdAt =
+    reason === "slot_retry"
+      ? "2026-12-03T08:04:00.000Z"
+      : reason === "price_update"
+        ? "2026-12-03T08:03:00.000Z"
+        : "2026-12-03T08:02:00.000Z";
 
   return {
     id: `${outputId}_version_${versionNo}`,
     versionNo,
     reason,
     state: "ready",
-    createdAt: "2026-12-03T08:02:00.000Z",
+    createdAt,
     imageUrl: `/api/generation-jobs/job_fixture/outputs/${outputId}/versions/${versionNo}/image`,
     thumbnailUrl: `/api/generation-jobs/job_fixture/outputs/${outputId}/versions/${versionNo}/thumbnail`,
     width: 1600,

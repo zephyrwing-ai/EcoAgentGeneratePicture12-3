@@ -152,9 +152,20 @@ export function jobPhaseIndex(status: GenerationJobStatus): number {
 export function currentVersionForOutput(
   output: GenerationOutput
 ): GenerationOutputVersion | undefined {
-  return (
-    output.versions.find((version) => version.id === output.currentVersionId) ??
-    output.versions.at(-1)
+  const selected = output.versions.find(
+    (version) => version.id === output.currentVersionId
+  );
+
+  if (selected !== undefined) {
+    return selected;
+  }
+
+  return output.versions.reduce<GenerationOutputVersion | undefined>(
+    (latest, candidate) =>
+      latest === undefined || candidate.versionNo > latest.versionNo
+        ? candidate
+        : latest,
+    undefined
   );
 }
 

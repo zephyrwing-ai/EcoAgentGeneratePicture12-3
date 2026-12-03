@@ -44,3 +44,255 @@ model ProviderCall {
   @@index([ownerUserId, createdAt])
   @@map("provider_calls")
 }
+
+enum UserRole {
+  user
+  admin
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum ProductShape {
+  backpack
+  tote
+  generic
+}
+
+enum ProductStatus {
+  draft
+  ready
+  archived
+}
+
+enum ProductFactSource {
+  user
+  photo
+  voice
+  template
+  admin
+}
+
+enum ProductFactConfirmation {
+  candidate
+  confirmed
+}
+
+enum ProductAssetKind {
+  original
+  normalized
+  thumbnail
+  cutout
+}
+
+enum ProductAssetPurpose {
+  front
+  side
+  back
+  interior
+  material
+  zipper
+  strap
+  logo
+  lifestyle
+  detail
+}
+
+enum ProductQualityStatus {
+  passed
+  retake_suggested
+  replace_required
+}
+
+enum RecordingStatus {
+  uploaded
+  normalizing
+  transcribing
+  ready
+  failed
+}
+
+enum AuditTargetType {
+  user
+  product
+  asset
+  job
+  output
+}
+
+enum AuditResult {
+  success
+  failure
+}
+
+model User {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username           String         @unique @db.Citext
+  displayName        String         @map("display_name")
+  passwordHash       String         @map("password_hash")
+  role               UserRole       @default(user)
+  status             UserStatus     @default(active)
+  mustChangePassword Boolean        @default(false) @map("must_change_password")
+  passwordExpiresAt  DateTime?      @map("password_expires_at") @db.Timestamptz(3)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions           Session[]
+  products           Product[]      @relation("ProductOwner")
+  assets             ProductAsset[] @relation("AssetOwner")
+  recordings         VoiceRecording[] @relation("RecordingOwner")
+  transcripts        VoiceTranscript[] @relation("TranscriptOwner")
+  confirmedFacts     ProductFactValue[] @relation("FactConfirmer")
+  auditEvents        AuditEvent[]   @relation("AuditActor")
+
+  @@map("users")
+}
+
+model Session {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  tokenHash     String    @unique @map("token_hash")
+  csrfTokenHash String    @map("csrf_token_hash")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt    DateTime  @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model Product {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId        String             @map("owner_user_id") @db.Uuid
+  name               String             @default("")
+  shape              ProductShape       @default(generic)
+  status             ProductStatus      @default(draft)
+  category           String             @default("insulated-bag")
+  brand              String?
+  currentPriceMinor  BigInt?            @map("current_price_minor")
+  originalPriceMinor BigInt?            @map("original_price_minor")
+  currency           String             @default("CNY") @db.Char(3)
+  targetPlatform     String             @default("douyin") @map("target_platform")
+  revision           Int                @default(1)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt         DateTime?          @map("archived_at") @db.Timestamptz(3)
+  owner              User               @relation("ProductOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  facts              ProductFactValue[]
+  assets             ProductAsset[]
+  recordings         VoiceRecording[]
+
+  @@index([ownerUserId, updatedAt(sort: Desc)])
+  @@index([status])
+  @@map("products")
+}
+
+model ProductFactValue {
+  id                 String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId          String                 @map("product_id") @db.Uuid
+  fieldKey           String                 @map("field_key")
+  valueJson          Json                   @map("value_json") @db.JsonB
+  sourceType         ProductFactSource      @map("source_type")
+  sourceRef          String?                @map("source_ref")
+  confirmationStatus ProductFactConfirmation @map("confirmation_status")
+  confirmedByUserId  String?                @map("confirmed_by_user_id") @db.Uuid
+  confirmedAt        DateTime?              @map("confirmed_at") @db.Timestamptz(3)
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  product            Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
+  confirmedBy        User?                  @relation("FactConfirmer", fields: [confirmedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([productId, fieldKey])
+  @@index([productId, confirmationStatus])
+  @@map("product_fact_values")
+}
+
+model ProductAsset {
+  id             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId      String                 @map("product_id") @db.Uuid
+  ownerUserId    String                 @map("owner_user_id") @db.Uuid
+  kind           ProductAssetKind
+  purpose        ProductAssetPurpose
+  sourceAssetId  String?                @map("source_asset_id") @db.Uuid
+  objectKey      String                 @unique @map("object_key")
+  mimeType       String                 @map("mime_type")
+  byteSize       BigInt                 @map("byte_size")
+  checksumSha256 String                 @map("checksum_sha256")
+  width          Int
+  height         Int
+  qualityStatus  ProductQualityStatus   @map("quality_status")
+  qualityIssues  Json                   @map("quality_issues") @db.JsonB
+  acceptedForUse Boolean                @default(false) @map("accepted_for_use")
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt      DateTime?              @map("deleted_at") @db.Timestamptz(3)
+  product        Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
+  owner          User                   @relation("AssetOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  sourceAsset    ProductAsset?          @relation("AssetDerivatives", fields: [sourceAssetId], references: [id], onDelete: Cascade)
+  derivatives    ProductAsset[]         @relation("AssetDerivatives")
+
+  @@index([productId, kind, deletedAt])
+  @@index([ownerUserId])
+  @@map("product_assets")
+}
+
+model VoiceRecording {
+  id                   String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId          String          @map("owner_user_id") @db.Uuid
+  productId            String          @map("product_id") @db.Uuid
+  sourceObjectKey      String          @unique @map("source_object_key")
+  normalizedObjectKey  String?         @unique @map("normalized_object_key")
+  mimeType             String          @map("mime_type")
+  byteSize             BigInt          @map("byte_size")
+  durationMs           Int?            @map("duration_ms")
+  checksumSha256       String          @map("checksum_sha256")
+  status               RecordingStatus @default(uploaded)
+  errorCode            String?         @map("error_code")
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner                User            @relation("RecordingOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  product              Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  transcript           VoiceTranscript?
+
+  @@index([status, createdAt])
+  @@index([productId, createdAt])
+  @@map("voice_recordings")
+}
+
+model VoiceTranscript {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recordingId       String         @unique @map("recording_id") @db.Uuid
+  ownerUserId       String         @map("owner_user_id") @db.Uuid
+  rawText           String         @map("raw_text")
+  editedText        String         @map("edited_text")
+  candidatesJson    Json           @map("candidates_json") @db.JsonB
+  missingFieldsJson Json           @map("missing_fields_json") @db.JsonB
+  model             String
+  providerRequestId String?        @map("provider_request_id")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  recording         VoiceRecording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+  owner             User           @relation("TranscriptOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, createdAt])
+  @@map("voice_transcripts")
+}
+
+model AuditEvent {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorUserId  String?         @map("actor_user_id") @db.Uuid
+  action       String
+  targetType   AuditTargetType @map("target_type")
+  targetId     String          @map("target_id") @db.Uuid
+  result       AuditResult
+  metadataJson Json            @default("{}") @map("metadata_json") @db.JsonB
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor        User?           @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@map("audit_events")
+}

@@ -4,9 +4,10 @@ import {
   jobPhaseIndex,
   jobPhases,
   jobStatusAnnouncement,
-  jobStatusLabels
-} from "../../lib/job-status.js";
-import { SlotStatusBadge } from "./job-status-badge.js";
+  jobStatusLabels,
+  slotLabel
+} from "../../lib/job-status";
+import { SlotStatusBadge } from "./job-status-badge";
 
 function phaseClassName(index: number, activeIndex: number, cancelled: boolean): string {
   if (cancelled) {
@@ -67,7 +68,7 @@ export function JobProgress({ job }: { job: GenerationJobWorkspace }) {
         {job.outputs.map((output) => (
           <div className="job-slot-mini" key={output.id}>
             <span>{String(output.position).padStart(2, "0")}</span>
-            <strong>{output.slotKey}</strong>
+            <strong>{slotLabel(output.slotKey)}</strong>
             <SlotStatusBadge status={output.status} />
           </div>
         ))}

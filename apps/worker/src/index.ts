@@ -5,12 +5,16 @@ import { readWorkerConfig, type WorkerConfig } from "@eco/core";
 import {
   createDatabaseClient,
   createProviderCallStore,
-  createWorkerHeartbeatStore
+  createWorkerHeartbeatStore,
+  PrismaProductStore,
+  PrismaVoiceStore
 } from "@eco/db";
 import { createProviderGateway } from "@eco/providers";
 import { MinioObjectStore } from "@eco/storage";
+import { FfmpegAudioNormalizer } from "./audio-normalizer.js";
 import { HeartbeatLoop } from "./heartbeat-loop.js";
 import { workerLogger } from "./logger.js";
+import { VoiceProcessingLoop } from "./voice-processing-loop.js";
 
 export type WorkerSignal = "SIGINT" | "SIGTERM";
 export type WorkerShutdownReason = WorkerSignal | "startup-failure";
@@ -26,6 +30,8 @@ function createWorkerRuntime(config: WorkerConfig): WorkerRuntime {
   const database = createDatabaseClient(config.databaseUrl);
   const store = createWorkerHeartbeatStore(database);
   const objectStorage = new MinioObjectStore(config.storage);
+  const productStore = new PrismaProductStore(database);
+  const voiceStore = new PrismaVoiceStore(database);
   const providerGateway = createProviderGateway({
     settings: config.provider,
     storage: objectStorage,
@@ -39,12 +45,21 @@ function createWorkerRuntime(config: WorkerConfig): WorkerRuntime {
     intervalMs: config.heartbeatIntervalMs,
     logger: workerLogger
   });
+  const voiceLoop = new VoiceProcessingLoop({
+    voiceStore,
+    productStore,
+    storage: objectStorage,
+    providerGateway,
+    normalizer: new FfmpegAudioNormalizer(),
+    logger: workerLogger
+  });
   let shutdownPromise: Promise<void> | undefined;
 
   return {
     async start() {
       await objectStorage.ensureBucket();
       await loop.start();
+      voiceLoop.start();
       workerLogger.info("worker.started", {
         instanceId,
         version: config.version,
@@ -59,6 +74,7 @@ function createWorkerRuntime(config: WorkerConfig): WorkerRuntime {
         workerLogger.info("worker.stopping", { reason, instanceId });
 
         try {
+          await voiceLoop.stop();
           await loop.stop();
         } finally {
           await database.$disconnect();
@@ -112,15 +128,19 @@ export async function runWorker(
   }
 }
 
-async function main(): Promise<void> {
-  await runWorker(createWorkerRuntime(readWorkerConfig()));
+async function main(
+  waitForSignal: () => Promise<WorkerSignal>
+): Promise<void> {
+  await runWorker(createWorkerRuntime(readWorkerConfig()), waitForSignal);
 }
 
 const entrypoint = process.argv[1];
 
 if (entrypoint !== undefined && import.meta.url === pathToFileURL(entrypoint).href) {
+  const shutdownSignal = waitForShutdownSignal();
+
   try {
-    await main();
+    await main(() => shutdownSignal);
   } catch (error: unknown) {
     workerLogger.error("worker.runtime.failed", { error });
     process.exitCode = 1;

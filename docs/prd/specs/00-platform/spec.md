@@ -16,7 +16,7 @@ MVP 覆盖：
 - 引导管理员与管理员创建普通用户。
 - 用户名密码登录、账号停用、密码重置和权限隔离。
 - 商品资料、参考图、语音转写和事实确认。
-- `doubao-seed-2.1-lite` 提示词优化。
+- `doubao-seed-2-1-lite-260915` 提示词优化。
 - 固定四槽位生成、单张重试和部分完成。
 - 真实商品主体、AI 场景与确定性文字合成。
 - 单图、整套下载和任务历史。
@@ -60,9 +60,9 @@ SPEECH_API_KEY
 
 ### 2.3 模型
 
-提示词优化固定使用 `doubao-seed-2.1-lite`。事实抽取复用该模型。模型名通过 `ARK_PROMPT_MODEL` 配置，默认值保持为 `doubao-seed-2.1-lite`。
+提示词优化固定使用 `doubao-seed-2-1-lite-260915`。事实抽取复用该模型。模型名通过 `ARK_PROMPT_MODEL` 配置，默认值保持为 `doubao-seed-2-1-lite-260915`。
 
-场景生图使用 `doubao-seedream-5-5-261028`，商品抠图使用 AI MediaKit，语音转写使用 `volc.bigasr.auc_turbo`。
+场景生图使用 `doubao-seedream-5-0-flash-260915`，商品抠图使用 AI MediaKit，语音转写使用 `volc.bigasr.auc_turbo`。
 
 ### 2.4 生成数量
 

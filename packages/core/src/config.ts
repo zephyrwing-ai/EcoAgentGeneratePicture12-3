@@ -27,8 +27,8 @@ const providerEnvironmentSchema = z.object({
     .string()
     .url()
     .default("https://ark.cn-beijing.volces.com/api/v3"),
-  ARK_PROMPT_MODEL: z.string().min(1).default("doubao-seed-2.1-lite"),
-  ARK_IMAGE_MODEL: z.string().min(1).default("doubao-seedream-5-5-261028"),
+  ARK_PROMPT_MODEL: z.string().min(1).default("doubao-seed-2-1-lite-260915"),
+  ARK_IMAGE_MODEL: z.string().min(1).default("doubao-seedream-5-0-flash-260915"),
   VOLC_ASR_RESOURCE_ID: z.string().min(1).default("volc.bigasr.auc_turbo"),
   VOLC_INPUT_STAGING: z.enum(["provider_upload", "tos"]).default("tos"),
   TOS_ENDPOINT: optionalEnvironmentValue,
@@ -59,7 +59,11 @@ const apiConfigSchema = providerEnvironmentSchema
     LOG_LEVEL: logLevelSchema.default("info"),
     API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
     DATABASE_URL: z.string().url(),
-    WORKER_HEARTBEAT_STALE_MS: z.coerce.number().int().positive().default(45_000)
+    WORKER_HEARTBEAT_STALE_MS: z.coerce.number().int().positive().default(45_000),
+    SESSION_SECRET: z.string().min(24).default("eco-local-session-secret-change-me"),
+    BOOTSTRAP_ADMIN_USERNAME: z.string().trim().min(3).max(32).default("admin"),
+    BOOTSTRAP_ADMIN_PASSWORD: z.string().min(10).max(128).default("eco-local-admin-password"),
+    BOOTSTRAP_ADMIN_DISPLAY_NAME: z.string().trim().min(1).max(80).default("管理员")
   })
   .extend(storageEnvironmentSchema.shape);
 
@@ -117,6 +121,12 @@ export type ApiConfig = {
   providerMode: ProviderMode;
   provider: ProviderConfig;
   workerHeartbeatStaleMs: number;
+  sessionSecret: string;
+  bootstrapAdmin: {
+    username: string;
+    password: string;
+    displayName: string;
+  };
 };
 
 export type WorkerConfig = {
@@ -247,7 +257,13 @@ export function readApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     storage: readStorageConfig(parsed),
     providerMode: provider.mode,
     provider,
-    workerHeartbeatStaleMs: parsed.WORKER_HEARTBEAT_STALE_MS
+    workerHeartbeatStaleMs: parsed.WORKER_HEARTBEAT_STALE_MS,
+    sessionSecret: parsed.SESSION_SECRET,
+    bootstrapAdmin: {
+      username: parsed.BOOTSTRAP_ADMIN_USERNAME,
+      password: parsed.BOOTSTRAP_ADMIN_PASSWORD,
+      displayName: parsed.BOOTSTRAP_ADMIN_DISPLAY_NAME
+    }
   };
 }
 

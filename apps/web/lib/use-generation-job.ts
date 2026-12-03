@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchGenerationJob,
   type GenerationApiProblem
-} from "./generation-api.js";
-import { isTerminalJobStatus } from "./job-status.js";
+} from "./generation-api";
+import { isTerminalJobStatus } from "./job-status";
 
 export type UseGenerationJobResult = {
   job: GenerationJobWorkspace | null;
@@ -28,6 +28,15 @@ export function useGenerationJob(jobId: string): UseGenerationJobResult {
   const reload = useCallback(() => {
     setReloadKey((value) => value + 1);
   }, []);
+
+  useEffect(() => {
+    jobRef.current = null;
+    etagRef.current = null;
+    setJob(null);
+    setLoading(true);
+    setError(null);
+    setRefreshError(null);
+  }, [jobId]);
 
   useEffect(() => {
     const controller = new AbortController();

@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@eco/contracts": "workspace:*",
     "@eco/core": "workspace:*",
     "@eco/db": "workspace:*",
     "@eco/providers": "workspace:*",

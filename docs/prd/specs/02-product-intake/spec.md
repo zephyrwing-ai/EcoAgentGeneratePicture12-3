@@ -106,7 +106,7 @@ recording_status = uploaded | normalizing | transcribing | ready | failed
 
 ### 5.3 事实抽取
 
-事实抽取使用 `doubao-seed-2.1-lite`，输出：
+事实抽取使用 `doubao-seed-2-1-lite-260915`，输出：
 
 ```ts
 type FactExtractionOutput = {

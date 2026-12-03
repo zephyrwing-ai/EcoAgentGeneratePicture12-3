@@ -35,9 +35,9 @@ describe.skipIf(!enabled)("explicit Volc billing smoke", () => {
           },
           arkBaseUrl:
             process.env.ARK_BASE_URL ?? "https://ark.cn-beijing.volces.com/api/v3",
-          promptModel: process.env.ARK_PROMPT_MODEL ?? "doubao-seed-2.1-lite",
+          promptModel: process.env.ARK_PROMPT_MODEL ?? "doubao-seed-2-1-lite-260915",
           imageModel:
-            process.env.ARK_IMAGE_MODEL ?? "doubao-seedream-5-5-261028",
+            process.env.ARK_IMAGE_MODEL ?? "doubao-seedream-5-0-flash-260915",
           asrResourceId:
             process.env.VOLC_ASR_RESOURCE_ID ?? "volc.bigasr.auc_turbo",
           inputStaging: "tos",

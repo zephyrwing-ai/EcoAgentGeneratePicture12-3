@@ -16,7 +16,7 @@
 
 | 职责 | 说明 |
 | --- | --- |
-| Prompt Planner | `doubao-seed-2.1-lite` 规划四槽位提示词、文案和场景 |
+| Prompt Planner | `doubao-seed-2-1-lite-260915` 规划四槽位提示词、文案和场景 |
 | Provider Gateway | 凭证、输入暂存、火山调用、错误归一化与结果转存 |
 | Job Orchestrator | 草稿、幂等、队列、状态、重试、价格版本与下载 |
 | Renderer | 商品主体、场景、文字、Logo 和 AI 标识的确定性合成 |
@@ -186,10 +186,10 @@ Worker 重启后复用已保存的商品主体、场景和输出版本，继续�
 
 | 能力 | 模型或资源 |
 | --- | --- |
-| 提示词与事实抽取 | `doubao-seed-2.1-lite` |
+| 提示词与事实抽取 | `doubao-seed-2-1-lite-260915` |
 | 语音转写 | `volc.bigasr.auc_turbo` |
 | 商品抠图 | AI MediaKit `remove-image-background` |
-| 场景生图 | `doubao-seedream-5-5-261028` |
+| 场景生图 | `doubao-seedream-5-0-flash-260915` |
 
 ### 6.2 凭证
 
@@ -204,8 +204,8 @@ ARK_API_KEY
 MEDIAKIT_API_KEY
 SPEECH_API_KEY
 ARK_BASE_URL
-ARK_PROMPT_MODEL=doubao-seed-2.1-lite
-ARK_IMAGE_MODEL=doubao-seedream-5-5-261028
+ARK_PROMPT_MODEL=doubao-seed-2-1-lite-260915
+ARK_IMAGE_MODEL=doubao-seedream-5-0-flash-260915
 VOLC_ASR_RESOURCE_ID=volc.bigasr.auc_turbo
 VOLC_INPUT_STAGING=provider_upload|tos
 TOS_ENDPOINT
@@ -497,7 +497,7 @@ finished_at
 
 ### AC-PIPELINE-01 提示词
 
-系统使用 `doubao-seed-2.1-lite` 返回四槽位计划和自然语言提示词。
+系统使用 `doubao-seed-2-1-lite-260915` 返回四槽位计划和自然语言提示词。
 
 ### AC-PIPELINE-02 事实约束
 

@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@eco/contracts": "workspace:*",
+    "@eco/core": "workspace:*",
     "@prisma/client": "5.22.0"
   },
   "devDependencies": {

@@ -3,7 +3,7 @@ import type {
   GenerationOutput,
   GenerationOutputVersion
 } from "@eco/contracts";
-import { isCurrentVersion, selectedVersionForOutput } from "./job-status.js";
+import { isCurrentVersion, selectedVersionForOutput } from "./job-status";
 
 export type ResolvedOutput = {
   output: GenerationOutput;
@@ -53,6 +53,10 @@ export function buildVersionLedger(job: GenerationJobWorkspace): VersionLedgerEn
         return createdAtDifference;
       }
 
-      return right.version.versionNo - left.version.versionNo;
+      const versionDifference = right.version.versionNo - left.version.versionNo;
+
+      return versionDifference !== 0
+        ? versionDifference
+        : left.output.position - right.output.position;
     });
 }

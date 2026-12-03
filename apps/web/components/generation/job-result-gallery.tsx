@@ -1,51 +1,46 @@
 "use client";
 
 import type { GenerationOutput } from "@eco/contracts";
-import { useEffect, useRef, useState } from "react";
-import type { ResolvedOutput } from "../../lib/job-view.js";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { ResolvedOutput } from "../../lib/job-view";
 import {
   formatJobTimestamp,
   outputFailureCopy,
   slotDescription,
   slotLabel,
   versionReasonLabels
-} from "../../lib/job-status.js";
+} from "../../lib/job-status";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CloseIcon,
   DownloadIcon,
   RetryIcon
-} from "./icons.js";
-import { SlotStatusBadge } from "./job-status-badge.js";
+} from "./icons";
+import { SlotStatusBadge } from "./job-status-badge";
 
 type ResultGalleryProps = {
-  jobId: string;
   resolvedOutputs: ResolvedOutput[];
   onSelectVersion: (outputId: string, versionId: string) => void;
-  onRetry?: (output: GenerationOutput) => void;
-  retryingOutputId?: string | null;
+  onRetry?: ((output: GenerationOutput) => void) | undefined;
+  retryingOutputId?: string | null | undefined;
 };
 
 function sortedVersions(output: GenerationOutput) {
   return [...output.versions].sort((left, right) => right.versionNo - left.versionNo);
 }
 
-function downloadName(slotKey: string, outputProfile: string, versionNo: number): string {
-  return `ecoagent-${slotKey}-${outputProfile}-v${versionNo}.png`;
+function downloadName(slotKey: string, versionNo: number): string {
+  return `ecoagent-${slotKey}-v${versionNo}.png`;
 }
 
 export function JobResultGallery({
-  jobId,
   resolvedOutputs,
   onSelectVersion,
   onRetry,
   retryingOutputId
 }: ResultGalleryProps) {
   const [previewOutputId, setPreviewOutputId] = useState<string | null>(null);
-  const dialogRef = useRef<HTMLElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   const previewable = resolvedOutputs.filter(
     ({ version }) => version?.state === "ready" && version.imageUrl !== null
@@ -55,10 +50,6 @@ export function JobResultGallery({
   );
   const preview =
     previewIndex >= 0 ? previewable[previewIndex] : undefined;
-
-  function closePreview(): void {
-    setPreviewOutputId(null);
-  }
 
   function movePreview(direction: -1 | 1): void {
     if (previewable.length < 2 || previewIndex < 0) {
@@ -70,74 +61,13 @@ export function JobResultGallery({
     setPreviewOutputId(previewable[nextIndex]?.output.id ?? null);
   }
 
-  useEffect(() => {
-    if (preview === undefined) {
-      return;
-    }
-
-    returnFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      returnFocusRef.current?.focus();
-    };
-  }, [preview]);
-
-  function trapDialogFocus(event: React.KeyboardEvent<HTMLElement>): void {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closePreview();
-      return;
-    }
-
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      movePreview(-1);
-      return;
-    }
-
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      movePreview(1);
-      return;
-    }
-
-    if (event.key !== "Tab" || dialogRef.current === null) {
-      return;
-    }
-
-    const focusable = Array.from(
-      dialogRef.current.querySelectorAll<HTMLElement>(
-        "button:not([disabled]), a[href], select:not([disabled])"
-      )
-    );
-
-    if (focusable.length === 0) {
-      return;
-    }
-
-    const first = focusable[0];
-    const last = focusable.at(-1);
-
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  }
-
   return (
     <div className="result-gallery-shell">
       <div className="result-grid" aria-label="四张套图结果">
         {resolvedOutputs.map(({ output, version, historical }) => {
           const ready = version?.state === "ready" && version.imageUrl !== null;
           const versions = sortedVersions(output);
+          const gridImageUrl = version?.thumbnailUrl ?? version?.imageUrl ?? null;
 
           return (
             <article
@@ -146,7 +76,7 @@ export function JobResultGallery({
               data-output-id={output.id}
             >
               <div className="result-card-visual">
-                {ready && version.imageUrl !== null ? (
+                {ready && gridImageUrl !== null ? (
                   <button
                     className="result-image-button"
                     type="button"
@@ -154,7 +84,7 @@ export function JobResultGallery({
                     aria-label={`全屏预览${slotLabel(output.slotKey)}，版本 ${version.versionNo}`}
                   >
                     <img
-                      src={version.imageUrl}
+                      src={gridImageUrl}
                       alt={`${slotLabel(output.slotKey)}最终图，版本 ${version.versionNo}`}
                       loading="lazy"
                     />
@@ -242,11 +172,7 @@ export function JobResultGallery({
                     <a
                       className="text-action"
                       href={version.imageUrl}
-                      download={downloadName(
-                        output.slotKey,
-                        "result",
-                        version.versionNo
-                      )}
+                      download={downloadName(output.slotKey, version.versionNo)}
                     >
                       <DownloadIcon />
                       下载原图
@@ -276,95 +202,12 @@ export function JobResultGallery({
       {preview !== undefined &&
       preview.version !== undefined &&
       preview.version.imageUrl !== null ? (
-        <div
-          className="lightbox-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              closePreview();
-            }
-          }}
-        >
-          <section
-            className="lightbox-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="lightbox-title"
-            ref={dialogRef}
-            onKeyDown={trapDialogFocus}
-          >
-            <header className="lightbox-header">
-              <div>
-                <p className="workspace-eyebrow">
-                  {String(preview.output.position).padStart(2, "0")} /{" "}
-                  {String(previewable.length).padStart(2, "0")}
-                </p>
-                <h2 id="lightbox-title">{slotLabel(preview.output.slotKey)}</h2>
-                <p>
-                  v{preview.version.versionNo} ·{" "}
-                  {versionReasonLabels[preview.version.reason]}
-                </p>
-              </div>
-
-              <div className="lightbox-tools">
-                <a
-                  className="icon-action"
-                  href={preview.version.imageUrl}
-                  download={downloadName(
-                    preview.output.slotKey,
-                    "result",
-                    preview.version.versionNo
-                  )}
-                  aria-label="下载当前图片"
-                >
-                  <DownloadIcon />
-                </a>
-                <button
-                  className="icon-action"
-                  type="button"
-                  onClick={closePreview}
-                  aria-label="关闭全屏预览"
-                  ref={closeButtonRef}
-                >
-                  <CloseIcon />
-                </button>
-              </div>
-            </header>
-
-            <div className="lightbox-stage">
-              <button
-                className="lightbox-nav is-previous"
-                type="button"
-                onClick={() => movePreview(-1)}
-                aria-label="上一张图片"
-                disabled={previewable.length < 2}
-              >
-                <ArrowLeftIcon />
-              </button>
-
-              <img
-                src={preview.version.imageUrl}
-                alt={`${slotLabel(preview.output.slotKey)}全屏预览`}
-              />
-
-              <button
-                className="lightbox-nav is-next"
-                type="button"
-                onClick={() => movePreview(1)}
-                aria-label="下一张图片"
-                disabled={previewable.length < 2}
-              >
-                <ArrowRightIcon />
-              </button>
-            </div>
-
-            <footer className="lightbox-footer">
-              <span>方向键切换图片</span>
-              <span>
-                {preview.version.width ?? "—"} × {preview.version.height ?? "—"}
-              </span>
-            </footer>
-          </section>
-        </div>
+        <ImageLightbox
+          previewable={previewable}
+          previewIndex={previewIndex}
+          onClose={() => setPreviewOutputId(null)}
+          onMove={movePreview}
+        />
       ) : null}
 
       <span className="sr-only" aria-live="polite">
@@ -374,8 +217,176 @@ export function JobResultGallery({
               preview.version?.versionNo ?? ""
             }。`}
       </span>
+    </div>
+  );
+}
 
-      <span className="sr-only" data-job-id={jobId} />
+function ImageLightbox({
+  previewable,
+  previewIndex,
+  onClose,
+  onMove
+}: {
+  previewable: ResolvedOutput[];
+  previewIndex: number;
+  onClose: () => void;
+  onMove: (direction: -1 | 1) => void;
+}) {
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const preview = previewable[previewIndex];
+  const version = preview?.version;
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const returnFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      returnFocus?.focus();
+    };
+  }, []);
+
+  if (
+    preview === undefined ||
+    version === undefined ||
+    version.imageUrl === null
+  ) {
+    return null;
+  }
+
+  function trapDialogFocus(event: KeyboardEvent<HTMLElement>): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      onMove(-1);
+      return;
+    }
+
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      onMove(1);
+      return;
+    }
+
+    if (event.key !== "Tab" || dialogRef.current === null) {
+      return;
+    }
+
+    const focusable = Array.from(
+      dialogRef.current.querySelectorAll<HTMLElement>(
+        "button:not([disabled]), a[href], select:not([disabled])"
+      )
+    );
+
+    if (focusable.length === 0) {
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable.at(-1);
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
+
+  return (
+    <div
+      className="lightbox-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <section
+        className="lightbox-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lightbox-title"
+        ref={dialogRef}
+        onKeyDown={trapDialogFocus}
+      >
+        <header className="lightbox-header">
+          <div>
+            <p className="workspace-eyebrow">
+              {String(preview.output.position).padStart(2, "0")} /{" "}
+              {String(previewable.length).padStart(2, "0")}
+            </p>
+            <h2 id="lightbox-title">{slotLabel(preview.output.slotKey)}</h2>
+            <p>
+              v{version.versionNo} · {versionReasonLabels[version.reason]}
+            </p>
+          </div>
+
+          <div className="lightbox-tools">
+            <a
+              className="icon-action"
+              href={version.imageUrl}
+              download={downloadName(preview.output.slotKey, version.versionNo)}
+              aria-label="下载当前图片"
+            >
+              <DownloadIcon />
+            </a>
+            <button
+              className="icon-action"
+              type="button"
+              onClick={onClose}
+              aria-label="关闭全屏预览"
+              ref={closeButtonRef}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+        </header>
+
+        <div className="lightbox-stage">
+          <button
+            className="lightbox-nav is-previous"
+            type="button"
+            onClick={() => onMove(-1)}
+            aria-label="上一张图片"
+            disabled={previewable.length < 2}
+          >
+            <ArrowLeftIcon />
+          </button>
+
+          <img
+            src={version.imageUrl}
+            alt={`${slotLabel(preview.output.slotKey)}全屏预览`}
+          />
+
+          <button
+            className="lightbox-nav is-next"
+            type="button"
+            onClick={() => onMove(1)}
+            aria-label="下一张图片"
+            disabled={previewable.length < 2}
+          >
+            <ArrowRightIcon />
+          </button>
+        </div>
+
+        <footer className="lightbox-footer">
+          <span>方向键切换图片</span>
+          <span>
+            {version.width ?? "—"} × {version.height ?? "—"}
+          </span>
+        </footer>
+      </section>
     </div>
   );
 }

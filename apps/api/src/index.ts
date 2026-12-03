@@ -1,18 +1,41 @@
-import { readApiConfig, SystemStatusService } from "@eco/core";
+import {
+  ProductService,
+  readApiConfig,
+  SystemStatusService
+} from "@eco/core";
 import {
   probeDatabase,
   createDatabaseClient,
   createProviderCallStore,
-  createWorkerHeartbeatStore
+  createWorkerHeartbeatStore,
+  PrismaAssetStore,
+  PrismaAuthStore,
+  PrismaProductStore,
+  PrismaVoiceStore
 } from "@eco/db";
 import { createProviderGateway } from "@eco/providers";
 import { MinioObjectStore } from "@eco/storage";
+import { AuthService } from "./auth.js";
 import { buildApiApp } from "./app.js";
 
 const config = readApiConfig();
 const database = createDatabaseClient(config.databaseUrl);
 const objectStorage = new MinioObjectStore(config.storage);
 const heartbeats = createWorkerHeartbeatStore(database);
+const authStore = new PrismaAuthStore(database);
+const authService = new AuthService(authStore, config);
+const productStore = new PrismaProductStore(database);
+const assetStore = new PrismaAssetStore(database);
+const voiceStore = new PrismaVoiceStore(database);
+const productService = new ProductService(productStore, async (event) => {
+  await authStore.appendAudit({
+    actorUserId: event.actorUserId,
+    action: event.action,
+    targetType: event.targetType,
+    targetId: event.targetId,
+    result: event.result
+  });
+});
 const providerGateway = createProviderGateway({
   settings: config.provider,
   storage: objectStorage,
@@ -86,7 +109,18 @@ const app = buildApiApp({
   version: config.version,
   nodeEnv: config.nodeEnv,
   logLevel: config.logLevel,
-  statusService
+  statusService,
+  authService,
+  productDependencies: {
+    authService,
+    authStore,
+    productService,
+    productStore,
+    assetStore,
+    voiceStore,
+    storage: objectStorage,
+    providerGateway
+  }
 });
 
 async function shutdown(signal: string): Promise<void> {
@@ -97,6 +131,7 @@ async function shutdown(signal: string): Promise<void> {
 
 async function main(): Promise<void> {
   await ensureBucketWithRetry();
+  await authService.ensureBootstrapAdmin();
   await app.listen({
     host: "0.0.0.0",
     port: config.port

@@ -38,3 +38,5 @@ export interface Compositor {
     manifest: RenderManifest;
   }>;
 }
+
+export * from "./image-pipeline.js";

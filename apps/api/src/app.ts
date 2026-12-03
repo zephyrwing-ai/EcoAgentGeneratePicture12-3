@@ -9,8 +9,21 @@ import {
   readinessSchema,
   systemStatusSchema
 } from "@eco/contracts";
-import type { SystemStatusService } from "@eco/core";
+import {
+  ProductAccessError,
+  ProductFactValidationError,
+  type SystemStatusService
+} from "@eco/core";
+import { ImageProcessingError } from "@eco/imaging";
+import { ProviderGatewayError } from "@eco/providers";
+import { AuthProblem, type AuthService } from "./auth.js";
+import { registerAuthRoutes } from "./auth-routes.js";
 import { createErrorEnvelope, ProblemError } from "./errors.js";
+import { MultipartError } from "./multipart.js";
+import {
+  registerProductRoutes,
+  type ProductRouteDependencies
+} from "./product-routes.js";
 import { resolveRequestId } from "./request-id.js";
 import { securityHeaders } from "./security-headers.js";
 
@@ -20,6 +33,8 @@ export type ApiAppOptions = {
   logLevel: "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
   statusService: SystemStatusService;
   logger?: false;
+  authService?: AuthService;
+  productDependencies?: ProductRouteDependencies;
 };
 
 function requestId(request: FastifyRequest): string {
@@ -96,6 +111,76 @@ export function buildApiApp(options: ApiAppOptions): FastifyInstance {
         );
       }
 
+      if (error instanceof AuthProblem) {
+        return reply
+          .status(error.statusCode)
+          .send(
+            createErrorEnvelope({
+              code: error.code,
+              message: error.message,
+              requestId: requestId(request),
+              ...(error.details === undefined ? {} : { details: error.details })
+            })
+          );
+      }
+
+      if (error instanceof ProductAccessError) {
+        const statusCode =
+          error.code === "NOT_FOUND"
+            ? 404
+            : error.code === "FORBIDDEN"
+              ? 403
+              : 409;
+        return reply.status(statusCode).send(
+          createErrorEnvelope({
+            code: error.code,
+            message: error.message,
+            requestId: requestId(request)
+          })
+        );
+      }
+
+      if (error instanceof ProductFactValidationError) {
+        return reply.status(422).send(
+          createErrorEnvelope({
+            code: "VALIDATION_FAILED",
+            message: error.message,
+            requestId: requestId(request),
+            details: { fieldKey: error.fieldKey }
+          })
+        );
+      }
+
+      if (error instanceof MultipartError) {
+        return reply.status(error.statusCode).send(
+          createErrorEnvelope({
+            code: "VALIDATION_FAILED",
+            message: error.message,
+            requestId: requestId(request)
+          })
+        );
+      }
+
+      if (error instanceof ImageProcessingError) {
+        return reply.status(422).send(
+          createErrorEnvelope({
+            code: "VALIDATION_FAILED",
+            message: error.message,
+            requestId: requestId(request)
+          })
+        );
+      }
+
+      if (error instanceof ProviderGatewayError) {
+        return reply.status(503).send(
+          createErrorEnvelope({
+            code: "PROVIDER_UNAVAILABLE",
+            message: error.summary,
+            requestId: requestId(request)
+          })
+        );
+      }
+
       request.log.error({ err: error }, "Unhandled API error");
 
       return reply.status(500).send(
@@ -107,6 +192,25 @@ export function buildApiApp(options: ApiAppOptions): FastifyInstance {
       );
     }
   );
+
+  app.addContentTypeParser(
+    /^multipart\/form-data/i,
+    {
+      parseAs: "buffer",
+      bodyLimit: 52 * 1024 * 1024
+    },
+    (_request, body, done) => {
+      done(null, body);
+    }
+  );
+
+  if (options.authService !== undefined) {
+    registerAuthRoutes(app, options.authService);
+  }
+
+  if (options.productDependencies !== undefined) {
+    registerProductRoutes(app, options.productDependencies);
+  }
 
   app.get("/api/health/live", async (request, reply) => {
     reply.header("cache-control", "no-store");

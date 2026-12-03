@@ -1,6 +1,6 @@
-import type { GenerationApiProblem } from "../../lib/generation-api.js";
-import { jobProblemCopy } from "../../lib/job-status.js";
-import { WorkspaceHeader } from "./workspace-header.js";
+import type { GenerationApiProblem } from "../../lib/generation-api";
+import { jobProblemCopy } from "../../lib/job-status";
+import { WorkspaceHeader } from "./workspace-header";
 
 export function WorkspaceLoading({ jobId }: { jobId: string }) {
   return (

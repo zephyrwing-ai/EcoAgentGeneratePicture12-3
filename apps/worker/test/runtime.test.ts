@@ -63,4 +63,26 @@ describe("Worker runtime", () => {
     expect(shutdown).toHaveBeenCalledTimes(1);
     expect(shutdown).toHaveBeenCalledWith("startup-failure");
   });
+
+  it("uses a signal received during startup", async () => {
+    const startup = createDeferred<void>();
+    const receivedSignal = createDeferred<WorkerSignal>();
+    const shutdown = vi.fn<WorkerRuntime["shutdown"]>(async () => undefined);
+    const runtime: WorkerRuntime = {
+      start: () => startup.promise,
+      shutdown
+    };
+    const running = runWorker(runtime, () => receivedSignal.promise);
+
+    receivedSignal.resolve("SIGINT");
+    await Promise.resolve();
+
+    expect(shutdown).not.toHaveBeenCalled();
+
+    startup.resolve();
+    await running;
+
+    expect(shutdown).toHaveBeenCalledTimes(1);
+    expect(shutdown).toHaveBeenCalledWith("SIGINT");
+  });
 });

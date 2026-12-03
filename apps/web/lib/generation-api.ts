@@ -144,7 +144,7 @@ export async function fetchGenerationJob(
     credentials: "same-origin",
     cache: "no-store",
     redirect: "manual",
-    signal: options.signal
+    signal: options.signal ?? null
   });
 
   if (response.status === 304) {

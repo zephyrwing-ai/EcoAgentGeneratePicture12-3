@@ -10,8 +10,8 @@ import {
   slotLabel,
   templateLabels,
   versionReasonLabels
-} from "../../lib/job-status.js";
-import { buildVersionLedger } from "../../lib/job-view.js";
+} from "../../lib/job-status";
+import { buildVersionLedger } from "../../lib/job-view";
 
 type JobDetailsRailProps = {
   job: GenerationJobWorkspace;

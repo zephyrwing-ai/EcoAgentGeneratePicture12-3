@@ -8,8 +8,8 @@ import {
   jobProblemCopy,
   outputFailureCopy,
   versionReasonLabels
-} from "./job-status.js";
-import { succeededJobFixture, partialJobFixture } from "./job-test-fixture.js";
+} from "./job-status";
+import { succeededJobFixture, partialJobFixture } from "./job-test-fixture";
 
 describe("job status presentation", () => {
   it("uses the operator-facing status and version labels", () => {

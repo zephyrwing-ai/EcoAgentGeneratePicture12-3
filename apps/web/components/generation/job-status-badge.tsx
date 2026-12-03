@@ -5,7 +5,7 @@ import {
   slotStatusLabels,
   slotStatusTones,
   type StatusTone
-} from "../../lib/job-status.js";
+} from "../../lib/job-status";
 
 type StatusBadgeProps = {
   label: string;

@@ -13,3 +13,8 @@ export {
   type MockProviderOptions,
   type MockProviderScenario
 } from "./mock.js";
+export {
+  assertAudioInput,
+  detectMediaMimeType,
+  normalizeMimeType
+} from "./media.js";
