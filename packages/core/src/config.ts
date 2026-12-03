@@ -1,7 +1,11 @@
-import { providerModeSchema, type ProviderMode } from "@eco/contracts";
+import type { ProviderMode } from "@eco/contracts";
 import { z } from "zod";
 
 const logLevelSchema = z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]);
+const providerModeInputSchema = z
+  .enum(["mock", "volcengine", "live"])
+  .default("mock")
+  .transform((mode): ProviderMode => (mode === "live" ? "volcengine" : mode));
 const optionalEnvironmentValue = z
   .string()
   .optional()
@@ -11,7 +15,7 @@ const optionalEnvironmentValue = z
   });
 
 const providerEnvironmentSchema = z.object({
-  PROVIDER_MODE: providerModeSchema.default("mock"),
+  PROVIDER_MODE: providerModeInputSchema,
   VOLC_API_KEY: optionalEnvironmentValue,
   ARK_API_KEY: optionalEnvironmentValue,
   MEDIAKIT_API_KEY: optionalEnvironmentValue,

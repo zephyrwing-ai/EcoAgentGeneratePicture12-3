@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@eco/core": "workspace:*",
-    "@eco/db": "workspace:*"
+    "@eco/db": "workspace:*",
+    "@eco/providers": "workspace:*",
+    "@eco/storage": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

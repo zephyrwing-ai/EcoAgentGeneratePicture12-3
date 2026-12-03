@@ -16,9 +16,10 @@
     "test": "pnpm -r --if-present run test",
     "typecheck": "pnpm -r --if-present run typecheck",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
+    "test:integration": "RUN_INTEGRATION_TESTS=1 pnpm --filter @eco/api exec vitest run test/integration",
     "db:generate": "pnpm --filter @eco/db prisma:generate",
     "docker:config": "docker compose config",
-    "docker:verify": "docker compose --profile tools run --rm --no-deps verify",
+    "docker:verify": "docker compose --profile tools run --rm verify",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f --tail=200"

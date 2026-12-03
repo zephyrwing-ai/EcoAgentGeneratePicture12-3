@@ -443,8 +443,7 @@ export class VolcProviderAdapter implements ProviderAdapter {
             output_format: "png",
             background: "opaque",
             response_format: "url",
-            watermark: false,
-            sequential_image_generation: "disabled"
+            watermark: false
           },
           context.signal
         );

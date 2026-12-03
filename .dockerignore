@@ -1,8 +1,11 @@
+.agents
+.codex
 .git
 .herdr
 .next
 .pnpm-store
 .scratch
+.worktrees
 coverage
 docs
 node_modules

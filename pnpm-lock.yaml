@@ -32,6 +32,9 @@ importers:
       '@eco/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@eco/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
       '@eco/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -91,6 +94,12 @@ importers:
       '@eco/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@eco/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
+      '@eco/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@types/node':
         specifier: ^22.18.0
@@ -136,6 +145,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@eco/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@prisma/client':
         specifier: 5.22.0
         version: 5.22.0(prisma@5.22.0)
@@ -160,6 +172,16 @@ importers:
         version: 4.1.12(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15))
 
   packages/providers:
+    dependencies:
+      '@eco/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@eco/storage':
+        specifier: workspace:*
+        version: link:../storage
+      zod:
+        specifier: ^4.3.6
+        version: 4.6.7
     devDependencies:
       typescript:
         specifier: ^5.9.3

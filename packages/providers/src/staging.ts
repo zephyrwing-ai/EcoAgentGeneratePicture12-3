@@ -63,8 +63,13 @@ function canonicalUri(objectKey: string): string {
 function canonicalQuery(parameters: ReadonlyArray<readonly [string, string]>): string {
   return [...parameters]
     .sort(([leftKey, leftValue], [rightKey, rightValue]) => {
-      const keyOrder = leftKey.localeCompare(rightKey);
-      return keyOrder === 0 ? leftValue.localeCompare(rightValue) : keyOrder;
+      if (leftKey !== rightKey) {
+        return leftKey < rightKey ? -1 : 1;
+      }
+      if (leftValue === rightValue) {
+        return 0;
+      }
+      return leftValue < rightValue ? -1 : 1;
     })
     .map(([key, value]) => `${encodeRfc3986(key)}=${encodeRfc3986(value)}`)
     .join("&");
@@ -124,7 +129,10 @@ class S3CompatibleTosStager implements ProviderInputStager {
       expiresAt: new Date(now.getTime() + STAGING_TTL_SECONDS * 1_000),
       dispose: async () => {
         const deleteUrl = this.#presign("DELETE", objectKey, new Date(), STAGING_TTL_SECONDS);
-        await this.#fetch(deleteUrl, { method: "DELETE" }).catch(() => undefined);
+        await this.#fetch(deleteUrl, {
+          method: "DELETE",
+          signal: AbortSignal.timeout(5_000)
+        }).catch(() => undefined);
       }
     };
   }

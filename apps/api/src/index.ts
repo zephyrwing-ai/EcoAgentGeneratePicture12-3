@@ -1,5 +1,11 @@
 import { readApiConfig, SystemStatusService } from "@eco/core";
-import { probeDatabase, createDatabaseClient, createWorkerHeartbeatStore } from "@eco/db";
+import {
+  probeDatabase,
+  createDatabaseClient,
+  createProviderCallStore,
+  createWorkerHeartbeatStore
+} from "@eco/db";
+import { createProviderGateway } from "@eco/providers";
 import { MinioObjectStore } from "@eco/storage";
 import { buildApiApp } from "./app.js";
 
@@ -7,6 +13,11 @@ const config = readApiConfig();
 const database = createDatabaseClient(config.databaseUrl);
 const objectStorage = new MinioObjectStore(config.storage);
 const heartbeats = createWorkerHeartbeatStore(database);
+const providerGateway = createProviderGateway({
+  settings: config.provider,
+  storage: objectStorage,
+  observer: createProviderCallStore(database)
+});
 
 const startedAt = new Date().toISOString();
 
@@ -95,7 +106,8 @@ async function main(): Promise<void> {
     {
       port: config.port,
       version: config.version,
-      providerMode: config.providerMode
+      providerMode: providerGateway.mode,
+      provider: providerGateway.provider
     },
     "API started"
   );

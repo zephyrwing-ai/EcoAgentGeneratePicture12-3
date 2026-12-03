@@ -152,7 +152,7 @@ export type ProviderCallContext = {
   requestId: string;
   ownerUserId?: string;
   jobId?: string;
-  outputId?: string;
+  recordingId?: string;
   signal?: AbortSignal;
 };
 
@@ -160,7 +160,7 @@ export const providerCallRecordSchema = z.object({
   requestId: z.string().min(1),
   ownerUserId: z.string().min(1).optional(),
   jobId: z.string().min(1).optional(),
-  outputId: z.string().min(1).optional(),
+  recordingId: z.string().min(1).optional(),
   capability: providerCapabilitySchema,
   provider: z.string().min(1),
   model: z.string().min(1),

@@ -28,3 +28,4 @@ export async function probeDatabase(client: DatabaseClient): Promise<DatabasePro
 }
 
 export * from "./worker-heartbeats.js";
+export * from "./provider-calls.js";

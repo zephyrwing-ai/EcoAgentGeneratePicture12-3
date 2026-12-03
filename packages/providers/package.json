@@ -17,7 +17,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -w -p tsconfig.json --preserveWatchOutput",
-    "smoke:volc": "pnpm build && node dist/smoke-volc.js",
+    "smoke:volc": "pnpm --filter @eco/providers... build && VOLC_SMOKE=1 vitest run test/volc-smoke.test.ts",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

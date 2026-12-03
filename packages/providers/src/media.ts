@@ -169,7 +169,11 @@ export function assertAudioInput(
     );
   }
 
-  if (normalizeMimeType(declaredMimeType) !== detected) {
+  const normalizedDeclaredMimeType = normalizeMimeType(declaredMimeType);
+  const containerCompatible =
+    detected === "audio/opus" && normalizedDeclaredMimeType === "audio/ogg";
+
+  if (normalizedDeclaredMimeType !== detected && !containerCompatible) {
     throw new AdapterProviderError(
       "PROVIDER_INVALID_INPUT",
       "Audio input MIME type does not match its content"

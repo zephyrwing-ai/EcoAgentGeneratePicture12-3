@@ -94,6 +94,17 @@ services:
       MEDIAKIT_API_KEY: ${MEDIAKIT_API_KEY:-}
       SPEECH_API_KEY: ${SPEECH_API_KEY:-}
       VOLC_API_KEY: ${VOLC_API_KEY:-}
+      ARK_BASE_URL: ${ARK_BASE_URL:-https://ark.cn-beijing.volces.com/api/v3}
+      ARK_PROMPT_MODEL: ${ARK_PROMPT_MODEL:-doubao-seed-2.1-lite}
+      ARK_IMAGE_MODEL: ${ARK_IMAGE_MODEL:-doubao-seedream-5-5-261028}
+      VOLC_ASR_RESOURCE_ID: ${VOLC_ASR_RESOURCE_ID:-volc.bigasr.auc_turbo}
+      VOLC_INPUT_STAGING: ${VOLC_INPUT_STAGING:-tos}
+      TOS_ENDPOINT: ${TOS_ENDPOINT:-}
+      TOS_REGION: ${TOS_REGION:-}
+      TOS_BUCKET_STAGING: ${TOS_BUCKET_STAGING:-}
+      TOS_ACCESS_KEY: ${TOS_ACCESS_KEY:-}
+      TOS_SECRET_KEY: ${TOS_SECRET_KEY:-}
+      PROVIDER_REQUEST_TIMEOUT_MS: ${PROVIDER_REQUEST_TIMEOUT_MS:-120000}
       WORKER_HEARTBEAT_STALE_MS: ${WORKER_HEARTBEAT_STALE_MS:-45000}
     depends_on:
       postgres:
@@ -124,9 +135,33 @@ services:
       APP_VERSION: ${APP_VERSION:-dev}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       DATABASE_URL: ${DATABASE_URL:-postgresql://eco_agent:eco_local_password@postgres:5432/eco_agent?schema=public}
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-eco_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eco_minio_local_password}
+      MINIO_BUCKET: ${MINIO_BUCKET:-eco-agent-private}
+      PROVIDER_MODE: ${PROVIDER_MODE:-mock}
+      ARK_API_KEY: ${ARK_API_KEY:-}
+      MEDIAKIT_API_KEY: ${MEDIAKIT_API_KEY:-}
+      SPEECH_API_KEY: ${SPEECH_API_KEY:-}
+      VOLC_API_KEY: ${VOLC_API_KEY:-}
+      ARK_BASE_URL: ${ARK_BASE_URL:-https://ark.cn-beijing.volces.com/api/v3}
+      ARK_PROMPT_MODEL: ${ARK_PROMPT_MODEL:-doubao-seed-2.1-lite}
+      ARK_IMAGE_MODEL: ${ARK_IMAGE_MODEL:-doubao-seedream-5-5-261028}
+      VOLC_ASR_RESOURCE_ID: ${VOLC_ASR_RESOURCE_ID:-volc.bigasr.auc_turbo}
+      VOLC_INPUT_STAGING: ${VOLC_INPUT_STAGING:-tos}
+      TOS_ENDPOINT: ${TOS_ENDPOINT:-}
+      TOS_REGION: ${TOS_REGION:-}
+      TOS_BUCKET_STAGING: ${TOS_BUCKET_STAGING:-}
+      TOS_ACCESS_KEY: ${TOS_ACCESS_KEY:-}
+      TOS_SECRET_KEY: ${TOS_SECRET_KEY:-}
+      PROVIDER_REQUEST_TIMEOUT_MS: ${PROVIDER_REQUEST_TIMEOUT_MS:-120000}
       WORKER_HEARTBEAT_INTERVAL_MS: ${WORKER_HEARTBEAT_INTERVAL_MS:-15000}
       WORKER_HEARTBEAT_STALE_MS: ${WORKER_HEARTBEAT_STALE_MS:-45000}
     depends_on:
+      minio-init:
+        condition: service_completed_successfully
       migrate:
         condition: service_completed_successfully
     healthcheck:
@@ -169,11 +204,12 @@ services:
     build:
       context: .
       target: api
-    command: ["pnpm", "verify"]
+    command: ["pnpm", "test:integration"]
     environment:
       NODE_ENV: test
       APP_VERSION: ${APP_VERSION:-dev}
       LOG_LEVEL: silent
+      RUN_INTEGRATION_TESTS: "1"
       DATABASE_URL: ${DATABASE_URL:-postgresql://eco_agent:eco_local_password@postgres:5432/eco_agent?schema=public}
       MINIO_ENDPOINT: minio
       MINIO_PORT: 9000
@@ -182,6 +218,13 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eco_minio_local_password}
       MINIO_BUCKET: ${MINIO_BUCKET:-eco-agent-private}
       PROVIDER_MODE: mock
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     restart: "no"
 
 volumes:

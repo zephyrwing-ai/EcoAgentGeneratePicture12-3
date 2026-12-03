@@ -20,3 +20,27 @@ model WorkerHeartbeat {
   @@index([lastHeartbeatAt])
   @@map("worker_heartbeats")
 }
+
+model ProviderCall {
+  id                  String    @id @default(cuid())
+  ownerUserId         String?   @map("owner_user_id")
+  jobId               String?   @map("job_id")
+  recordingId         String?   @map("recording_id")
+  kind                String
+  provider            String
+  model               String
+  requestId           String    @map("request_id")
+  status              String
+  latencyMs           Int       @map("latency_ms")
+  inputUnits          Int?      @map("input_units")
+  outputUnits         Int?      @map("output_units")
+  normalizedErrorCode String?   @map("normalized_error_code")
+  rawErrorSummary     String?   @map("raw_error_summary") @db.VarChar(500)
+  createdAt           DateTime  @default(now()) @map("created_at")
+  finishedAt          DateTime  @map("finished_at")
+
+  @@index([requestId])
+  @@index([jobId])
+  @@index([ownerUserId, createdAt])
+  @@map("provider_calls")
+}

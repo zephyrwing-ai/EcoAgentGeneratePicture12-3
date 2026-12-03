@@ -30,7 +30,7 @@ export type MockProviderOptions = {
   configuration: ProviderConfigurationSnapshot;
 };
 
-const ONE_PIXEL_PNG = Buffer.from(
+export const MOCK_IMAGE_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
   "base64"
 );
@@ -67,7 +67,7 @@ async function waitFor(milliseconds: number, signal: AbortSignal | undefined): P
 
 function mockImage(index: number): Buffer {
   const suffix = Buffer.alloc(index + 1);
-  return Buffer.concat([ONE_PIXEL_PNG, suffix]);
+  return Buffer.concat([MOCK_IMAGE_PNG, suffix]);
 }
 
 export class MockProviderAdapter implements ProviderAdapter {

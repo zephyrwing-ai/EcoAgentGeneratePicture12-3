@@ -24,6 +24,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@eco/contracts": "workspace:*",
     "@prisma/client": "5.22.0"
   },
   "devDependencies": {

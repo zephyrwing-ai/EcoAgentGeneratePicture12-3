@@ -14,6 +14,7 @@
     "@eco/contracts": "workspace:*",
     "@eco/core": "workspace:*",
     "@eco/db": "workspace:*",
+    "@eco/providers": "workspace:*",
     "@eco/storage": "workspace:*",
     "fastify": "^5.5.0"
   },

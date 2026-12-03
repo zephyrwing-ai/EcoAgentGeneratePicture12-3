@@ -13,15 +13,22 @@ import {
   type ProviderCallStatus,
   type ProviderCapability,
   type ProviderConfigurationSnapshot,
+  type ProviderErrorCode,
   type ProviderFailure,
   type ProviderGateway,
+  type ProviderInputObject,
   type ProviderMode,
-  type ProviderUsage
+  type ProviderUsage,
+  providerRetryability
 } from "@eco/contracts";
 import type { ObjectStore } from "@eco/storage";
 import { z } from "zod";
 import type { AdapterArtifact, AdapterMediaInput, ProviderAdapter } from "./adapter.js";
-import { AdapterProviderError, ProviderGatewayError, redactProviderDiagnostic } from "./errors.js";
+import {
+  AdapterProviderError,
+  ProviderGatewayError,
+  providerErrorSummary
+} from "./errors.js";
 import {
   assertAudioInput,
   assertImageInput,
@@ -78,6 +85,8 @@ type DeadlineSignal = {
   dispose(): void;
 };
 
+const STORAGE_CLEANUP_TIMEOUT_MS = 5_000;
+
 const defaultClock: Clock = {
   now: () => new Date()
 };
@@ -113,13 +122,6 @@ function createDeadlineSignal(
       clearTimeout(timer);
       parent?.removeEventListener("abort", onAbort);
     }
-  };
-}
-
-function abortFailure(): { code: "PROVIDER_CANCELLED"; summary: string } {
-  return {
-    code: "PROVIDER_CANCELLED",
-    summary: "Provider call was cancelled"
   };
 }
 
@@ -182,7 +184,7 @@ class ProviderGatewayService implements ProviderGateway {
     this.#fetch = options.fetchImpl ?? globalThis.fetch;
     this.mode = options.settings.mode;
     this.provider = adapter.provider;
-    this.configuration = adapter.configuration;
+    this.configuration = Object.freeze({ ...adapter.configuration });
   }
 
   async extractPrompt(
@@ -207,7 +209,7 @@ class ProviderGatewayService implements ProviderGateway {
 
         return {
           value: parsed,
-          usage: parsed.usage,
+          ...(parsed.usage === undefined ? {} : { usage: parsed.usage }),
           status: "succeeded" as const
         };
       }
@@ -224,7 +226,7 @@ class ProviderGatewayService implements ProviderGateway {
       context,
       async (signal) => {
         const validated = this.#validate(transcriptionRequestSchema, request);
-        const input = await this.#loadAudio(validated.audio);
+        const input = await this.#loadAudio(validated.audio, signal);
         const result = await this.#adapter.transcribe(input, {
           requestId: context.requestId,
           model: this.configuration.asrResourceId,
@@ -253,7 +255,7 @@ class ProviderGatewayService implements ProviderGateway {
       context,
       async (signal) => {
         const validated = this.#validate(cutoutRequestSchema, request);
-        const input = await this.#loadImage(validated.image);
+        const input = await this.#loadImage(validated.image, signal);
         const result = await this.#adapter.removeBackground(input, {
           requestId: context.requestId,
           model: "remove-image-background",
@@ -289,7 +291,9 @@ class ProviderGatewayService implements ProviderGateway {
       async (signal) => {
         const validated = this.#validate(sceneGenerationRequestSchema, request);
         const references = await Promise.all(
-          validated.references.map((reference) => this.#loadImage(reference))
+          validated.references.map((reference) =>
+            this.#loadImage(reference, signal)
+          )
         );
         const result = await this.#adapter.generateScenes(
           {
@@ -317,9 +321,29 @@ class ProviderGatewayService implements ProviderGateway {
         }
 
         const failures: ProviderFailure[] = result.failures.map((failure) => ({
-          ...failure,
-          message: redactProviderDiagnostic(failure.message)
+          code: failure.code,
+          message: providerErrorSummary(failure.code),
+          retryable: providerRetryability[failure.code]
         }));
+
+        if (artifacts.length === 0) {
+          const failure = failures[0];
+
+          if (failure !== undefined) {
+            throw new AdapterProviderError(
+              failure.code,
+              providerErrorSummary(failure.code)
+            );
+          }
+        }
+
+        if (artifacts.length === 0 && failures.length === 0) {
+          throw new AdapterProviderError(
+            "PROVIDER_INVALID_OUTPUT",
+            "Scene provider returned neither images nor failures"
+          );
+        }
+
         const parsed = sceneGenerationResultSchema.parse({
           artifacts,
           failures,
@@ -332,7 +356,12 @@ class ProviderGatewayService implements ProviderGateway {
           status:
             failures.length > 0
               ? ("partial" as const)
-              : ("succeeded" as const)
+              : ("succeeded" as const),
+          ...(failures[0] === undefined
+            ? {}
+            : {
+                errorCode: failures[0].code
+              })
         };
       }
     );
@@ -344,7 +373,12 @@ class ProviderGatewayService implements ProviderGateway {
     context: ProviderCallContext,
     operation: (
       signal: AbortSignal
-    ) => Promise<{ value: T; usage?: ProviderUsage; status: ProviderCallStatus }>
+    ) => Promise<{
+      value: T;
+      usage?: ProviderUsage;
+      status: ProviderCallStatus;
+      errorCode?: ProviderGatewayError["code"];
+    }>
   ): Promise<T> {
     const startedAt = this.#clock.now();
     const deadline = createDeadlineSignal(context.signal, this.#requestTimeoutMs);
@@ -364,19 +398,23 @@ class ProviderGatewayService implements ProviderGateway {
       const result = await operation(deadline.signal);
       status = result.status;
       usage = result.usage;
+      normalizedErrorCode = result.errorCode;
+      rawErrorSummary =
+        result.errorCode === undefined
+          ? undefined
+          : providerErrorSummary(result.errorCode);
       return result.value;
     } catch (error) {
       const normalized = this.#normalizeError(error, deadline);
-      normalizedErrorCode = normalized.code;
-      rawErrorSummary = normalized.summary;
+      normalizedErrorCode = normalized;
+      rawErrorSummary = providerErrorSummary(normalized);
       status =
-        normalized.code === "PROVIDER_CANCELLED" ? "cancelled" : "failed";
+        normalized === "PROVIDER_CANCELLED" ? "cancelled" : "failed";
       throw new ProviderGatewayError({
-        code: normalized.code,
+        code: normalized,
         provider: this.provider,
         model,
-        requestId: context.requestId,
-        summary: normalized.summary
+        requestId: context.requestId
       });
     } finally {
       deadline.dispose();
@@ -389,9 +427,9 @@ class ProviderGatewayService implements ProviderGateway {
             ? {}
             : { ownerUserId: context.ownerUserId }),
           ...(context.jobId === undefined ? {} : { jobId: context.jobId }),
-          ...(context.outputId === undefined
+          ...(context.recordingId === undefined
             ? {}
-            : { outputId: context.outputId }),
+            : { recordingId: context.recordingId }),
           capability,
           provider: this.provider,
           model,
@@ -411,7 +449,7 @@ class ProviderGatewayService implements ProviderGateway {
             : { normalizedErrorCode }),
           ...(rawErrorSummary === undefined
             ? {}
-            : { rawErrorSummary: redactProviderDiagnostic(rawErrorSummary) }),
+            : { rawErrorSummary }),
           startedAt: startedAt.toISOString(),
           finishedAt: finishedAt.toISOString()
         };
@@ -426,40 +464,28 @@ class ProviderGatewayService implements ProviderGateway {
   #normalizeError(
     error: unknown,
     deadline: DeadlineSignal
-  ): { code: ProviderGatewayError["code"]; summary: string } {
+  ): ProviderErrorCode {
     if (deadline.didCancel()) {
-      return abortFailure();
+      return "PROVIDER_CANCELLED";
     }
 
     if (deadline.didTimeout()) {
-      return {
-        code: "PROVIDER_TIMEOUT",
-        summary: `Provider call exceeded ${this.#requestTimeoutMs}ms`
-      };
+      return "PROVIDER_TIMEOUT";
     }
 
     if (error instanceof AdapterProviderError) {
-      return { code: error.code, summary: error.summary };
+      return error.code;
     }
 
     if (error instanceof ProviderGatewayError) {
-      return { code: error.code, summary: error.summary };
+      return error.code;
     }
 
     if (error instanceof Error && error.name === "AbortError") {
-      return {
-        code: "PROVIDER_TIMEOUT",
-        summary: "Provider call aborted before completion"
-      };
+      return "PROVIDER_TIMEOUT";
     }
 
-    return {
-      code: "PROVIDER_UNAVAILABLE",
-      summary:
-        error instanceof Error
-          ? error.message
-          : "Unknown provider gateway failure"
-    };
+    return "PROVIDER_UNAVAILABLE";
   }
 
   #validate<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -478,13 +504,11 @@ class ProviderGatewayService implements ProviderGateway {
     );
   }
 
-  async #loadImage(reference: {
-    objectKey: string;
-    mimeType: string;
-    byteLength?: number;
-    sha256?: string;
-  }): Promise<AdapterMediaInput> {
-    const stat = await this.#storage.statObject(reference.objectKey);
+  async #loadImage(
+    reference: ProviderInputObject,
+    signal: AbortSignal
+  ): Promise<AdapterMediaInput> {
+    const stat = await this.#storage.statObject(reference.objectKey, { signal });
 
     if (stat === null) {
       throw new AdapterProviderError(
@@ -511,7 +535,8 @@ class ProviderGatewayService implements ProviderGateway {
 
     const data = await this.#storage.readObject(
       reference.objectKey,
-      MAX_IMAGE_INPUT_BYTES
+      MAX_IMAGE_INPUT_BYTES,
+      { signal }
     );
     const mimeType = assertImageInput(data, reference.mimeType);
     const digest = sha256Hex(data);
@@ -530,13 +555,11 @@ class ProviderGatewayService implements ProviderGateway {
     };
   }
 
-  async #loadAudio(reference: {
-    objectKey: string;
-    mimeType: string;
-    byteLength?: number;
-    sha256?: string;
-  }): Promise<AdapterMediaInput> {
-    const stat = await this.#storage.statObject(reference.objectKey);
+  async #loadAudio(
+    reference: ProviderInputObject,
+    signal: AbortSignal
+  ): Promise<AdapterMediaInput> {
+    const stat = await this.#storage.statObject(reference.objectKey, { signal });
 
     if (stat === null) {
       throw new AdapterProviderError(
@@ -563,7 +586,8 @@ class ProviderGatewayService implements ProviderGateway {
 
     const data = await this.#storage.readObject(
       reference.objectKey,
-      MAX_AUDIO_INPUT_BYTES
+      MAX_AUDIO_INPUT_BYTES,
+      { signal }
     );
     const mimeType = assertAudioInput(data, reference.mimeType);
     const digest = sha256Hex(data);
@@ -648,6 +672,17 @@ class ProviderGatewayService implements ProviderGateway {
         );
       }
 
+      const contentLength = response.headers.get("content-length");
+      if (
+        contentLength !== null &&
+        Number(contentLength) > MAX_IMAGE_RESULT_BYTES
+      ) {
+        throw new AdapterProviderError(
+          "PROVIDER_INVALID_OUTPUT",
+          `Provider result exceeds ${MAX_IMAGE_RESULT_BYTES} bytes`
+        );
+      }
+
       data = await readResponseBody(response, MAX_IMAGE_RESULT_BYTES);
       declaredMimeType =
         response.headers.get("content-type") ?? artifact.declaredMimeType;
@@ -656,17 +691,17 @@ class ProviderGatewayService implements ProviderGateway {
     const mimeType = assertImageOutput(data, declaredMimeType, requirePng);
     const digest = sha256Hex(data);
     const objectKey = resultKey(capability, digest, mimeType);
-    const stored = await this.#storage.putObject(
-      objectKey,
-      data,
-      mimeType,
-      {
-        sha256: digest
-      }
-    );
-
     try {
-      const stat = await this.#storage.statObject(objectKey);
+      const stored = await this.#storage.putObject(
+        objectKey,
+        data,
+        mimeType,
+        {
+          "x-amz-meta-sha256": digest
+        },
+        { signal }
+      );
+      const stat = await this.#storage.statObject(objectKey, { signal });
 
       if (stat === null || stat.byteLength !== data.byteLength) {
         throw new AdapterProviderError(
@@ -684,7 +719,9 @@ class ProviderGatewayService implements ProviderGateway {
         );
       }
 
-      const readBack = await this.#storage.readObject(objectKey);
+      const readBack = await this.#storage.readObject(objectKey, undefined, {
+        signal
+      });
       const readBackDigest = sha256Hex(readBack);
 
       if (
@@ -696,18 +733,26 @@ class ProviderGatewayService implements ProviderGateway {
           "Provider result read-back verification failed"
         );
       }
+
+      return {
+        bucket: stored.bucket,
+        objectKey,
+        mimeType,
+        byteLength: data.byteLength,
+        sha256: digest
+      };
     } catch (error) {
-      await this.#storage.removeObject(objectKey).catch(() => undefined);
+      await this.#removeInterruptedObject(objectKey);
       throw error;
     }
+  }
 
-    return {
-      bucket: stored.bucket,
-      objectKey,
-      mimeType,
-      byteLength: data.byteLength,
-      sha256: digest
-    };
+  async #removeInterruptedObject(objectKey: string): Promise<void> {
+    await this.#storage
+      .removeObject(objectKey, {
+        signal: AbortSignal.timeout(STORAGE_CLEANUP_TIMEOUT_MS)
+      })
+      .catch(() => undefined);
   }
 }
 
