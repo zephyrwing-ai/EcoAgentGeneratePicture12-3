@@ -142,7 +142,7 @@ docs/
 
 领域词汇由根目录 `GLOSSARY.md` 维护，架构决策由 `docs/adr/` 维护。`docs/specs` 保存跨模块工程契约，不再复制领域或架构事实源。
 
-实现规格和任务使用 `.scratch/boxbag-image-agent/`。当前入口为 `.scratch/boxbag-image-agent/spec.md`，实现任务保存到 `.scratch/boxbag-image-agent/issues/`。
+实现规格和任务使用 `.scratch/boxbag-image-agent/`。当前入口为 `.scratch/boxbag-image-agent/spec.md`，实现工单保存到 `.scratch/boxbag-image-agent/tickets/`。
 
 ## 规格之间的追踪关系
 
