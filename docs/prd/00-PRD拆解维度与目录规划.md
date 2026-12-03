@@ -129,38 +129,20 @@ docs/
 │   ├── 11-非功能需求.md
 │   └── 12-验收标准与测试场景.md
 ├── specs/
-│   ├── architecture/
-│   │   ├── system-context.md
-│   │   ├── container-design.md
-│   │   └── code-organization.md
-│   ├── data/
-│   │   ├── domain-model.md
-│   │   └── erd.md
-│   ├── api/
-│   │   ├── openapi.yaml
-│   │   └── error-catalog.md
-│   ├── frontend/
-│   │   ├── route-map.md
-│   │   └── state-machine.md
-│   ├── backend/
-│   │   ├── generation-pipeline.md
-│   │   └── provider-adapters.md
-│   ├── operations/
-│   │   ├── docker-compose.md
-│   │   └── observability.md
-│   └── tests/
-│       ├── test-strategy.md
-│       └── acceptance-matrix.md
-└── tickets/
-    ├── 00-index.md
-    ├── 01-foundation-authentication.md
-    ├── 02-product-upload-and-facts.md
-    ├── 03-voice-transcription.md
-    ├── 04-mock-generation-pipeline.md
-    ├── 05-history-and-admin.md
-    ├── 06-real-volcengine-integration.md
-    └── 07-hardening-and-release.md
+│   ├── README.md
+│   └── modules/
+│       ├── 01-account-admin.md
+│       ├── 02-product-intake.md
+│       ├── 03-generation-pipeline.md
+│       └── 04-web-app.md
+└── adr/
+    ├── 0001-hybrid-product-image-generation.md
+    └── 0002-modular-monolith-worker.md
 ```
+
+领域词汇由根目录 `GLOSSARY.md` 维护，架构决策由 `docs/adr/` 维护。`docs/specs` 保存跨模块工程契约，不再复制领域或架构事实源。
+
+实现规格和任务使用 `.scratch/boxbag-image-agent/`。当前入口为 `.scratch/boxbag-image-agent/spec.md`，实现任务保存到 `.scratch/boxbag-image-agent/issues/`。
 
 ## 规格之间的追踪关系
 
@@ -169,7 +151,7 @@ docs/
   -> PRD 需求编号
   -> 页面与 API 契约
   -> 数据实体与状态
-  -> Ticket
+  -> .scratch 实现任务
   -> 自动化测试
   -> 验收证据
 ```
