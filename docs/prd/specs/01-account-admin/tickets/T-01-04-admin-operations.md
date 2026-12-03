@@ -1,14 +1,16 @@
-# 17: 管理员全局记录、统计、审计与系统状态
+# T-01-04: 管理员全局记录、统计、审计与系统状态
 
 **What to build:** 管理员在同一后台完成账号管理、全部任务筛选与详情、使用概览、审计记录、平台规则版本、系统状态和软删除任务恢复。全局任务在店长筛选基础上增加用户、账号状态、模型与错误类型；打开他人任务时返回账号、Provider 调用、模型、参数摘要和用量并写入跨用户审计。概览使用 PostgreSQL 聚合任务、图片、转写、调用、失败原因和最近 30 天趋势，状态页独立展示 Worker 心跳、任务积压、PostgreSQL、MinIO 与 Provider 配置状态。
+
+**Queue order:** 17
 
 **Parent spec:** [SPEC-01 账号、权限与后台](../spec.md)
 
 **Related specs:** [SPEC-03 生成流水线](../../03-generation-pipeline/spec.md)、[SPEC-04 Web App](../../04-web-app/spec.md)
 
-**PRD refs:** [PRD-04](../../../04-用户角色与权限.md)、[PRD-10](../../../10-历史记录与后台.md)、[PRD-11](../../../11-非功能需求.md)、[PRD-12](../../../12-验收标准与测试场景.md)
+**PRD refs:** [PRD-03](../../../PRD-03-用户角色与权限.md)、[PRD-09](../../../PRD-09-历史记录与后台.md)、[PRD-10](../../../PRD-10-非功能需求.md)、[PRD-11](../../../PRD-11-验收标准与测试场景.md)
 
-**Blocked by:** 03: 账号生命周期与强制改密；04: Provider Gateway 与私有对象边界；16: 商品库、任务历史与任务复用
+**Blocked by:** T-01-02: 账号生命周期与强制改密；T-03-01: Provider Gateway 与私有对象边界；T-01-03: 商品库、任务历史与任务复用
 
 **Spec refs:** [SPEC-01](../spec.md) §4.2 至 §4.4、§5、§7.3；[SPEC-04](../../04-web-app/spec.md) §6.3；AC-ACCOUNT-08、AC-ACCOUNT-09、AC-ACCOUNT-10；AC-WEB-10。
 

@@ -1,16 +1,18 @@
-# 14: 结果工作台、版本对照与下载
+# T-04-01: 结果工作台、版本对照与下载
 
 **What to build:** 任务进入结果态后，店长看到四图网格、全屏预览、参考图与透明主体和最终图的对照、场景层、商品资料与提示词快照、当前版本和历史版本。店长可以下载单张原图，或下载整套 ZIP；部分完成时 ZIP 包含成功图片和明确清单。刷新任务页恢复阶段、槽位和已完成图片，页面可见时轮询，隐藏时暂停。
+
+**Queue order:** 14
 
 **Parent spec:** [SPEC-04 Web App](../spec.md)
 
 **Related specs:** [SPEC-03 生成流水线](../../03-generation-pipeline/spec.md)
 
-**PRD refs:** [PRD-06](../../../06-页面与交互规格.md)、[PRD-09](../../../09-生成任务与异常.md)、[PRD-10](../../../10-历史记录与后台.md)、[PRD-12](../../../12-验收标准与测试场景.md)
+**PRD refs:** [PRD-05](../../../PRD-05-页面与交互规格.md)、[PRD-08](../../../PRD-08-生成任务与异常.md)、[PRD-09](../../../PRD-09-历史记录与后台.md)、[PRD-11](../../../PRD-11-验收标准与测试场景.md)
 
-**Blocked by:** 12: 确定性中文合成与图像规则；13: 失败分类、部分完成、单张重试与 Worker 恢复
+**Blocked by:** T-03-06: 确定性中文合成与图像规则；T-03-07: 失败分类、部分完成、单张重试与 Worker 恢复
 
-**Spec refs:** [SPEC-03](../../03-generation-pipeline/spec.md) §4.2、§9.2；[SPEC-04](../spec.md) §5.6、§5.7；AC-PIPELINE-14、AC-WEB-06；任务状态恢复与工单 10 联动。
+**Spec refs:** [SPEC-03](../../03-generation-pipeline/spec.md) §4.2、§9.2；[SPEC-04](../spec.md) §5.6、§5.7；AC-PIPELINE-14、AC-WEB-06；任务状态恢复与 T-03-04 联动。
 
 **Status:** ready-for-agent
 

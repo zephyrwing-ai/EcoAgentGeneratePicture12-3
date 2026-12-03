@@ -1,16 +1,18 @@
-# 19: 运维可靠性、容量与真实 Provider 放行
+# T-00-02: 运维可靠性、容量与真实 Provider 放行
 
 **What to build:** 产品具备可长期运行的清理、备份、恢复、容量与真实能力放行流程。系统按保留策略清理过期会话、过期草稿、过期临时密码、孤儿素材和保留期结束的软删除对象；备份与恢复覆盖账号、商品、任务和素材，并完成一次恢复演练。目标环境验证四图任务 5 分钟目标、首页 2 秒目标与 50 账号容量基线，真实火山 smoke test 在显式命令下覆盖转写、抠图、场景和结果转存，常规构建继续使用 Mock。
+
+**Queue order:** 19
 
 **Parent spec:** [SPEC-00 工程基线与跨模块契约](../spec.md)
 
 **Related specs:** [SPEC-01](../../01-account-admin/spec.md)、[SPEC-03](../../03-generation-pipeline/spec.md)
 
-**PRD refs:** [PRD-03](../../../03-产品定义与范围.md)、[PRD-09](../../../09-生成任务与异常.md)、[PRD-11](../../../11-非功能需求.md)、[PRD-12](../../../12-验收标准与测试场景.md)
+**PRD refs:** [PRD-01](../../../PRD-01-产品定义与范围.md)、[PRD-08](../../../PRD-08-生成任务与异常.md)、[PRD-10](../../../PRD-10-非功能需求.md)、[PRD-11](../../../PRD-11-验收标准与测试场景.md)
 
-**Blocked by:** 04: Provider Gateway 与私有对象边界；18: 端到端体验、可访问性与安全验收
+**Blocked by:** T-03-01: Provider Gateway 与私有对象边界；T-04-02: 端到端体验、可访问性与安全验收
 
-**Spec refs:** [SPEC-00](../spec.md) §5.1、§5.2、§5.5、§6.4；[SPEC-03](../../03-generation-pipeline/spec.md) §6；真实 Provider 边界支撑 AC-PIPELINE-16，主验收见工单 04。
+**Spec refs:** [SPEC-00](../spec.md) §5.1、§5.2、§5.5、§6.4；[SPEC-03](../../03-generation-pipeline/spec.md) §6；真实 Provider 边界支撑 AC-PIPELINE-16，主验收见 T-03-01。
 
 **Status:** ready-for-agent
 

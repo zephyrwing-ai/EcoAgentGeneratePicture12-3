@@ -1,8 +1,10 @@
 # SPEC-01 账号、权限与后台
 
 状态：ready-for-agent  
-父 PRD：[PRD-04 用户角色与权限](../../04-用户角色与权限.md)、[PRD-05 核心业务流程](../../05-核心业务流程.md)、[PRD-10 历史记录与后台](../../10-历史记录与后台.md)、[PRD-11 非功能需求](../../11-非功能需求.md)、[PRD-12 验收标准与测试场景](../../12-验收标准与测试场景.md)  
-所属工单：[T-02](./tickets/02-auth-session-shell.md)、[T-03](./tickets/03-account-lifecycle.md)、[T-16](./tickets/16-history-products-lifecycle.md)、[T-17](./tickets/17-admin-operations.md)  
+父 PRD：[PRD-03 用户角色与权限](../../PRD-03-用户角色与权限.md)、[PRD-04 核心业务流程](../../PRD-04-核心业务流程.md)、[PRD-09 历史记录与后台](../../PRD-09-历史记录与后台.md)、[PRD-10 非功能需求](../../PRD-10-非功能需求.md)、[PRD-11 验收标准与测试场景](../../PRD-11-验收标准与测试场景.md)
+
+所属工单：[T-01-01](./tickets/T-01-01-auth-session-shell.md)、[T-01-02](./tickets/T-01-02-account-lifecycle.md)、[T-01-03](./tickets/T-01-03-history-products-lifecycle.md)、[T-01-04](./tickets/T-01-04-admin-operations.md)
+
 依赖：PostgreSQL、生成任务只读查询  
 被依赖：02、03、04
 
@@ -267,8 +269,8 @@ type AuditEvent = {
 
 ## 10. 追踪
 
-父 PRD：[PRD-04](../../04-用户角色与权限.md)、[PRD-05](../../05-核心业务流程.md)、[PRD-10](../../10-历史记录与后台.md)、[PRD-11](../../11-非功能需求.md)、[PRD-12](../../12-验收标准与测试场景.md)
+父 PRD：[PRD-03](../../PRD-03-用户角色与权限.md)、[PRD-04](../../PRD-04-核心业务流程.md)、[PRD-09](../../PRD-09-历史记录与后台.md)、[PRD-10](../../PRD-10-非功能需求.md)、[PRD-11](../../PRD-11-验收标准与测试场景.md)
 
-所属工单：[T-02 管理员引导、登录会话与应用外壳](./tickets/02-auth-session-shell.md)、[T-03 账号生命周期与强制改密](./tickets/03-account-lifecycle.md)、[T-16 商品库、任务历史与任务复用](./tickets/16-history-products-lifecycle.md)、[T-17 管理员全局记录、统计、审计与系统状态](./tickets/17-admin-operations.md)
+所属工单：[T-01-01 管理员引导、登录会话与应用外壳](./tickets/T-01-01-auth-session-shell.md)、[T-01-02 账号生命周期与强制改密](./tickets/T-01-02-account-lifecycle.md)、[T-01-03 商品库、任务历史与任务复用](./tickets/T-01-03-history-products-lifecycle.md)、[T-01-04 管理员全局记录、统计、审计与系统状态](./tickets/T-01-04-admin-operations.md)
 
 关联 Specs：[SPEC-00](../00-platform/spec.md)、[SPEC-02](../02-product-intake/spec.md)、[SPEC-03](../03-generation-pipeline/spec.md)、[SPEC-04](../04-web-app/spec.md)

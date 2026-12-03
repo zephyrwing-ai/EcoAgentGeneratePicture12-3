@@ -1,16 +1,18 @@
-# 10: Worker 四槽位执行与版本持久化
+# T-03-04: Worker 四槽位执行与版本持久化
 
 **What to build:** 独立 Worker 按创建时间领取排队任务，以事务和 `FOR UPDATE SKIP LOCKED` 保证单次领取，使用 60 秒租约与 20 秒续约推进准备、生成、合成和保存阶段。四个槽位分别执行并记录状态、事件、Provider 调用和版本；每个结果在 MinIO 写入并回读成功后才进入完成状态，四个槽位成功后任务进入完成。任务页在刷新后能看到阶段、槽位和已完成缩略图。
+
+**Queue order:** 10
 
 **Parent spec:** [SPEC-03 生成流水线](../spec.md)
 
 **Related specs:** [SPEC-04 Web App](../../04-web-app/spec.md)
 
-**PRD refs:** [PRD-09](../../../09-生成任务与异常.md)、[PRD-11](../../../11-非功能需求.md)、[PRD-12](../../../12-验收标准与测试场景.md)
+**PRD refs:** [PRD-08](../../../PRD-08-生成任务与异常.md)、[PRD-10](../../../PRD-10-非功能需求.md)、[PRD-11](../../../PRD-11-验收标准与测试场景.md)
 
-**Blocked by:** 04: Provider Gateway 与私有对象边界；09: 输出选项、任务创建与排队进度
+**Blocked by:** T-03-01: Provider Gateway 与私有对象边界；T-03-03: 输出选项、任务创建与排队进度
 
-**Spec refs:** [SPEC-03](../spec.md) §5.1、§5.2、§5.4、§8.3 至 §8.7、§9.2；[SPEC-04](../../04-web-app/spec.md) §5.6；AC-PIPELINE-07、AC-PIPELINE-08、AC-PIPELINE-12；结果页恢复验证与工单 14 联动。
+**Spec refs:** [SPEC-03](../spec.md) §5.1、§5.2、§5.4、§8.3 至 §8.7、§9.2；[SPEC-04](../../04-web-app/spec.md) §5.6；AC-PIPELINE-07、AC-PIPELINE-08、AC-PIPELINE-12；结果页恢复验证与 T-04-01 联动。
 
 **Status:** ready-for-agent
 

@@ -1,9 +1,11 @@
 # SPEC-02 商品录入
 
 状态：ready-for-agent  
-父 PRD：[PRD-05 核心业务流程](../../05-核心业务流程.md)、[PRD-07 商品资料语音与提示词](../../07-商品资料语音与提示词.md)、[PRD-11 非功能需求](../../11-非功能需求.md)、[PRD-12 验收标准与测试场景](../../12-验收标准与测试场景.md)  
+父 PRD：[PRD-04 核心业务流程](../../PRD-04-核心业务流程.md)、[PRD-06 商品资料语音与提示词](../../PRD-06-商品资料语音与提示词.md)、[PRD-10 非功能需求](../../PRD-10-非功能需求.md)、[PRD-11 验收标准与测试场景](../../PRD-11-验收标准与测试场景.md)
+
 研究依据：[产品研究与电商素材规范](../../../research/01-产品研究与电商素材规范.md)  
-所属工单：[T-05](./tickets/05-product-draft-facts.md)、[T-06](./tickets/06-reference-assets-quality.md)、[T-07](./tickets/07-voice-transcription-facts.md)  
+所属工单：[T-02-01](./tickets/T-02-01-product-draft-facts.md)、[T-02-02](./tickets/T-02-02-reference-assets-quality.md)、[T-02-03](./tickets/T-02-03-voice-transcription-facts.md)
+
 依赖：对象存储、Provider Gateway  
 被依赖：03、04
 
@@ -328,10 +330,10 @@ Provider 限流时保留录音，并提供重新转写和手动输入。
 
 ## 10. 追踪
 
-父 PRD：[PRD-05](../../05-核心业务流程.md)、[PRD-07](../../07-商品资料语音与提示词.md)、[PRD-11](../../11-非功能需求.md)、[PRD-12](../../12-验收标准与测试场景.md)
+父 PRD：[PRD-04](../../PRD-04-核心业务流程.md)、[PRD-06](../../PRD-06-商品资料语音与提示词.md)、[PRD-10](../../PRD-10-非功能需求.md)、[PRD-11](../../PRD-11-验收标准与测试场景.md)
 
 研究依据：[产品研究与电商素材规范](../../../research/01-产品研究与电商素材规范.md)
 
-所属工单：[T-05 商品草稿、字段事实与创建向导](./tickets/05-product-draft-facts.md)、[T-06 参考图上传、质量反馈与商品就绪](./tickets/06-reference-assets-quality.md)、[T-07 录音转写、事实抽取与逐项确认](./tickets/07-voice-transcription-facts.md)
+所属工单：[T-02-01 商品草稿、字段事实与创建向导](./tickets/T-02-01-product-draft-facts.md)、[T-02-02 参考图上传、质量反馈与商品就绪](./tickets/T-02-02-reference-assets-quality.md)、[T-02-03 录音转写、事实抽取与逐项确认](./tickets/T-02-03-voice-transcription-facts.md)
 
 关联 Specs：[SPEC-00](../00-platform/spec.md)、[SPEC-03](../03-generation-pipeline/spec.md)、[SPEC-04](../04-web-app/spec.md)

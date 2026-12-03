@@ -1,12 +1,14 @@
-# 01: 可运行的本地全栈行走骨架
+# T-00-01: 可运行的本地全栈行走骨架
 
 **What to build:** 一套由单一命令启动的 TypeScript monorepo，包含 Web、API、Worker、PostgreSQL、MinIO 与初始化服务。Web 通过同源入口访问 API，API 与 Worker 共享契约、领域、数据库、存储、图像和 Provider 包边界；数据库迁移、私有 Bucket 初始化和 Worker 心跳随启动完成，为后续每个纵向切片提供稳定运行底座。
+
+**Queue order:** 01
 
 **Parent spec:** [SPEC-00 工程基线与跨模块契约](../spec.md)
 
 **Related specs:** [SPEC-01](../../01-account-admin/spec.md)、[SPEC-04](../../04-web-app/spec.md)
 
-**PRD refs:** [PRD-02](../../../02-已确认决策.md)、[PRD-03](../../../03-产品定义与范围.md)、[PRD-11](../../../11-非功能需求.md)、[PRD-12](../../../12-验收标准与测试场景.md)
+**PRD refs:** [PRD-01](../../../PRD-01-产品定义与范围.md)、[PRD-02](../../../PRD-02-已确认决策.md)、[PRD-10](../../../PRD-10-非功能需求.md)、[PRD-11](../../../PRD-11-验收标准与测试场景.md)
 
 **Blocked by:** None (can start immediately)
 

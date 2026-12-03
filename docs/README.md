@@ -71,8 +71,8 @@ docs/
 - PRD 文档使用 `PRD-01` 至 `PRD-11` 标识，`docs/prd/README.md` 维护 PRD 到 Spec 的映射。
 - 工程规格使用 `SPEC-00` 至 `SPEC-04` 标识，每个 Spec 只有一个目录。
 - 每个 Spec 在顶部声明父 PRD，在末尾列出所属工单。
-- 每个 Ticket 在顶部声明 `Parent spec`、`Related specs`、`PRD refs` 和 `Spec refs`；`Parent spec` 是唯一主归属。
-- Ticket 使用全局唯一编号 `T-01` 至 `T-19`；跨模块依赖通过 `Related specs` 和 `Blocked by` 表达，不复制 Ticket。
+- 每个 Ticket 在顶部声明 `Queue order`、`Parent spec`、`Related specs`、`PRD refs` 和 `Spec refs`；`Parent spec` 是唯一主归属。
+- Ticket 使用 `T-<SPEC>-<local>` 作为身份编号，例如 `T-03-01`；`Queue order` 单独记录全局执行顺序。
 - 业务验收保留在 PRD，模块验收保留在 Spec，Ticket 引用两者中适用的验收编号。
 
 ## 阅读入口

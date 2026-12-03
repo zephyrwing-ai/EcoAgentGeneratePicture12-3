@@ -3,7 +3,8 @@
 状态：ready-for-agent  
 更新时间：2026-12-03  
 产品形态：本地 Docker Web App  
-父 PRD：[PRD-02 已确认决策](../../02-已确认决策.md)、[PRD-03 产品定义与范围](../../03-产品定义与范围.md)、[PRD-11 非功能需求](../../11-非功能需求.md)、[PRD-12 验收标准与测试场景](../../12-验收标准与测试场景.md)  
+父 PRD：[PRD-01 产品定义与范围](../../PRD-01-产品定义与范围.md)、[PRD-02 已确认决策](../../PRD-02-已确认决策.md)、[PRD-10 非功能需求](../../PRD-10-非功能需求.md)、[PRD-11 验收标准与测试场景](../../PRD-11-验收标准与测试场景.md)
+
 事实来源：`docs/prd/`、`docs/research/`、`GLOSSARY.md`、`docs/adr/`
 
 ## 1. 交付范围
@@ -262,9 +263,9 @@ MVP 按 50 个账号、每账号 100 件商品、每件商品 20 个任务设计
 
 ## 7. 追踪
 
-父 PRD：[PRD-02](../../02-已确认决策.md)、[PRD-03](../../03-产品定义与范围.md)、[PRD-11](../../11-非功能需求.md)、[PRD-12](../../12-验收标准与测试场景.md)
+父 PRD：[PRD-01](../../PRD-01-产品定义与范围.md)、[PRD-02](../../PRD-02-已确认决策.md)、[PRD-10](../../PRD-10-非功能需求.md)、[PRD-11](../../PRD-11-验收标准与测试场景.md)
 
-所属工单：[T-01 可运行的本地全栈行走骨架](./tickets/01-local-stack-foundation.md)、[T-19 运维可靠性、容量与真实 Provider 放行](./tickets/19-operations-capacity-real-provider.md)
+所属工单：[T-00-01 可运行的本地全栈行走骨架](./tickets/T-00-01-local-stack-foundation.md)、[T-00-02 运维可靠性、容量与真实 Provider 放行](./tickets/T-00-02-operations-capacity-real-provider.md)
 
 关联 Specs：[SPEC-01](../01-account-admin/spec.md)、[SPEC-02](../02-product-intake/spec.md)、[SPEC-03](../03-generation-pipeline/spec.md)、[SPEC-04](../04-web-app/spec.md)
 

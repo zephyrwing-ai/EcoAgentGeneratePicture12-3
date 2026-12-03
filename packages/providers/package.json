@@ -17,8 +17,14 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -w -p tsconfig.json --preserveWatchOutput",
+    "smoke:volc": "pnpm build && node dist/smoke-volc.js",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@eco/contracts": "workspace:*",
+    "@eco/storage": "workspace:*",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

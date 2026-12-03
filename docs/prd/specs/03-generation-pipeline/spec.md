@@ -1,8 +1,10 @@
 # SPEC-03 生成流水线
 
 状态：ready-for-agent  
-父 PRD：[PRD-05 核心业务流程](../../05-核心业务流程.md)、[PRD-07 商品资料语音与提示词](../../07-商品资料语音与提示词.md)、[PRD-08 保温包装图模板](../../08-保温包装图模板.md)、[PRD-09 生成任务与异常](../../09-生成任务与异常.md)、[PRD-11 非功能需求](../../11-非功能需求.md)、[PRD-12 验收标准与测试场景](../../12-验收标准与测试场景.md)  
-所属工单：[T-04](./tickets/04-provider-gateway-storage-boundary.md)、[T-08](./tickets/08-prompt-planning.md)、[T-09](./tickets/09-generation-options-jobs-queue.md)、[T-10](./tickets/10-worker-four-slot-execution.md)、[T-11](./tickets/11-subject-scene-pipeline.md)、[T-12](./tickets/12-deterministic-compositor-policy.md)、[T-13](./tickets/13-retry-recovery-partial.md)、[T-15](./tickets/15-price-versioning.md)  
+父 PRD：[PRD-04 核心业务流程](../../PRD-04-核心业务流程.md)、[PRD-06 商品资料语音与提示词](../../PRD-06-商品资料语音与提示词.md)、[PRD-07 保温包装图模板](../../PRD-07-保温包装图模板.md)、[PRD-08 生成任务与异常](../../PRD-08-生成任务与异常.md)、[PRD-10 非功能需求](../../PRD-10-非功能需求.md)、[PRD-11 验收标准与测试场景](../../PRD-11-验收标准与测试场景.md)
+
+所属工单：[T-03-01](./tickets/T-03-01-provider-gateway-storage-boundary.md)、[T-03-02](./tickets/T-03-02-prompt-planning.md)、[T-03-03](./tickets/T-03-03-generation-options-jobs-queue.md)、[T-03-04](./tickets/T-03-04-worker-four-slot-execution.md)、[T-03-05](./tickets/T-03-05-subject-scene-pipeline.md)、[T-03-06](./tickets/T-03-06-deterministic-compositor-policy.md)、[T-03-07](./tickets/T-03-07-retry-recovery-partial.md)、[T-03-08](./tickets/T-03-08-price-versioning.md)
+
 依赖：02 商品录入、PostgreSQL、MinIO、火山与 Mock Provider  
 被依赖：01、04
 
@@ -569,8 +571,8 @@ Worker 重启后复用已完成阶段并继续任务。
 
 ## 12. 追踪
 
-父 PRD：[PRD-05](../../05-核心业务流程.md)、[PRD-07](../../07-商品资料语音与提示词.md)、[PRD-08](../../08-保温包装图模板.md)、[PRD-09](../../09-生成任务与异常.md)、[PRD-11](../../11-非功能需求.md)、[PRD-12](../../12-验收标准与测试场景.md)
+父 PRD：[PRD-04](../../PRD-04-核心业务流程.md)、[PRD-06](../../PRD-06-商品资料语音与提示词.md)、[PRD-07](../../PRD-07-保温包装图模板.md)、[PRD-08](../../PRD-08-生成任务与异常.md)、[PRD-10](../../PRD-10-非功能需求.md)、[PRD-11](../../PRD-11-验收标准与测试场景.md)
 
-所属工单：[T-04 网关与私有对象边界](./tickets/04-provider-gateway-storage-boundary.md)、[T-08 四槽位提示词规划与缺失资料追问](./tickets/08-prompt-planning.md)、[T-09 输出选项、任务创建与排队进度](./tickets/09-generation-options-jobs-queue.md)、[T-10 Worker 四槽位执行与版本持久化](./tickets/10-worker-four-slot-execution.md)、[T-11 商品主体保真与共享场景生成](./tickets/11-subject-scene-pipeline.md)、[T-12 确定性中文合成与图像规则](./tickets/12-deterministic-compositor-policy.md)、[T-13 失败分类、部分完成、单张重试与 Worker 恢复](./tickets/13-retry-recovery-partial.md)、[T-15 价格版本更新与零场景调用](./tickets/15-price-versioning.md)
+所属工单：[T-03-01 网关与私有对象边界](./tickets/T-03-01-provider-gateway-storage-boundary.md)、[T-03-02 四槽位提示词规划与缺失资料追问](./tickets/T-03-02-prompt-planning.md)、[T-03-03 输出选项、任务创建与排队进度](./tickets/T-03-03-generation-options-jobs-queue.md)、[T-03-04 Worker 四槽位执行与版本持久化](./tickets/T-03-04-worker-four-slot-execution.md)、[T-03-05 商品主体保真与共享场景生成](./tickets/T-03-05-subject-scene-pipeline.md)、[T-03-06 确定性中文合成与图像规则](./tickets/T-03-06-deterministic-compositor-policy.md)、[T-03-07 失败分类、部分完成、单张重试与 Worker 恢复](./tickets/T-03-07-retry-recovery-partial.md)、[T-03-08 价格版本更新与零场景调用](./tickets/T-03-08-price-versioning.md)
 
 关联 Specs：[SPEC-00](../00-platform/spec.md)、[SPEC-01](../01-account-admin/spec.md)、[SPEC-02](../02-product-intake/spec.md)、[SPEC-04](../04-web-app/spec.md)

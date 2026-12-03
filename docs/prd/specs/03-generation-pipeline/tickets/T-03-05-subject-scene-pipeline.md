@@ -1,16 +1,18 @@
-# 11: 商品主体保真与共享场景生成
+# T-03-05: 商品主体保真与共享场景生成
 
 **What to build:** 生成流水线从参考图选择槽位对应的商品照片，通过 MediaKit 生成透明商品主体并检查 Alpha、主体占比和边缘；同一源图校验和复用已通过检查的主体缓存。四个槽位使用共享的季节、主色板、光线方向、色温、镜头高度和背景复杂度生成独立场景层，商品主体仅执行缩放、裁切、色彩空间和明度匹配，商品结构、颜色、材质、纹理、五金、配件和 Logo 保持参考图来源。
+
+**Queue order:** 11
 
 **Parent spec:** [SPEC-03 生成流水线](../spec.md)
 
 **Related specs:** [SPEC-02 商品录入](../../02-product-intake/spec.md)
 
-**PRD refs:** [PRD-08](../../../08-保温包装图模板.md)、[PRD-09](../../../09-生成任务与异常.md)、[PRD-12](../../../12-验收标准与测试场景.md)
+**PRD refs:** [PRD-07](../../../PRD-07-保温包装图模板.md)、[PRD-08](../../../PRD-08-生成任务与异常.md)、[PRD-11](../../../PRD-11-验收标准与测试场景.md)
 
-**Blocked by:** 04: Provider Gateway 与私有对象边界；10: Worker 四槽位执行与版本持久化
+**Blocked by:** T-03-01: Provider Gateway 与私有对象边界；T-03-04: Worker 四槽位执行与版本持久化
 
-**Spec refs:** [SPEC-03](../spec.md) §7.1、§7.2；[ADR 0001](../../../../adr/0001-hybrid-product-image-generation.md)；支撑 AC-PIPELINE-14 的主体层对照与 AC-PIPELINE-16 的服务端边界，主验收见工单 14、04。
+**Spec refs:** [SPEC-03](../spec.md) §7.1、§7.2；[ADR 0001](../../../../adr/0001-hybrid-product-image-generation.md)；支撑 AC-PIPELINE-14 的主体层对照与 AC-PIPELINE-16 的服务端边界，主验收见 T-04-01、T-03-01。
 
 **Status:** ready-for-agent
 

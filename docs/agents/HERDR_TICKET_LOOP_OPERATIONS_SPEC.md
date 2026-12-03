@@ -148,20 +148,20 @@ Ticket 是执行切片，通过 `spec_ref` 指向主 Spec；需要记录独立�
 
 ```yaml
 schema: ticket.v1
-id: T-104
-module: 01-account-admin
+id: T-03-01
+module: 03-generation-pipeline
 title: support coupon stacking
 priority: P1
-queue_order: 104
+queue_order: 04
 
-spec_ref: docs/prd/specs/01-account-admin/spec.md@3
+spec_ref: docs/prd/specs/03-generation-pipeline/spec.md@3
 design_ref: docs/adr/0001-hybrid-product-image-generation.md@1
 acceptance_refs:
   - AC-01
   - AC-02
 
-branch: feat/T-104
-worktree: ../worktrees/repo/ticket-T-104
+branch: feat/T-03-01
+worktree: ../worktrees/repo/ticket-T-03-01
 
 write_scope:
   - apps/web/src/checkout/**
@@ -465,12 +465,12 @@ Terminal 文本用于观察，handoff 文件是状态机的输入。
 ```json
 {
   "schema": "handoff.v1",
-  "ticket_id": "T-104",
+  "ticket_id": "T-03-01",
   "state": "READY_FOR_TEST",
   "agent": "@dev",
   "attempt": 1,
-  "spec_ref": "docs/prd/specs/01-account-admin/spec.md@3",
-  "branch": "feat/T-104",
+  "spec_ref": "docs/prd/specs/03-generation-pipeline/spec.md@3",
+  "branch": "feat/T-03-01",
   "base_sha": "38b4f3a",
   "snapshot_tree": "e2b46f8c7d...",
   "changed_files": [
@@ -540,12 +540,12 @@ Acceptance:
 - AC-01: <verified behavior>
 - AC-02: <verified behavior>
 
-Ticket: T-104
-Spec: docs/prd/specs/01-account-admin/spec.md@3
+Ticket: T-03-01
+Spec: docs/prd/specs/03-generation-pipeline/spec.md@3
 Design: docs/adr/0001-hybrid-product-image-generation.md@1
 Snapshot: <snapshot_tree>
 Test-Run: <test_run_id>
-Test-Evidence: .herdr/runs/T-104/evidence/summary.json
+Test-Evidence: .herdr/runs/T-03-01/evidence/summary.json
 ```
 
 规则：
@@ -582,7 +582,7 @@ Commit 包含：
 
 `@commit` 使用 `ticket_id` 作为幂等键：
 
-1. 查询当前分支是否已有 `Ticket: T-104` 的 commit。
+1. 查询当前分支是否已有 `Ticket: T-03-01` 的 commit。
 2. 已有 commit 时校验 tree、证据和 message。
 3. 校验通过时复用 commit 并执行 push 策略。
 4. 无 commit 时创建标准 commit。
@@ -642,9 +642,9 @@ herdr agent prompt dev \
 
 ```text
 Read .herdr/agents/<agent>.role.md.
-Read .herdr/runs/T-104/work.<agent>.json.
+Read .herdr/runs/T-03-01/work.<agent>.json.
 Execute the assigned state.
-Write the result to .herdr/runs/T-104/handoff.<agent>.json.
+Write the result to .herdr/runs/T-03-01/handoff.<agent>.json.
 Reply HANDOFF_WRITTEN.
 ```
 
@@ -652,7 +652,7 @@ Reply HANDOFF_WRITTEN.
 
 ```bash
 herdr agent prompt dev \
-  "Read .herdr/agents/dev.role.md and .herdr/runs/T-104/work.dev.json; execute; write .herdr/runs/T-104/handoff.dev.json; reply HANDOFF_WRITTEN." \
+  "Read .herdr/agents/dev.role.md and .herdr/runs/T-03-01/work.dev.json; execute; write .herdr/runs/T-03-01/handoff.dev.json; reply HANDOFF_WRITTEN." \
   --wait \
   --timeout 1800000
 
@@ -665,15 +665,15 @@ herdr agent read dev --source recent-unwrapped --lines 200
 ```json
 {
   "schema": "work.v1",
-  "ticket_id": "T-104",
+  "ticket_id": "T-03-01",
   "expected_state": "ASSIGNED",
   "agent": "@dev",
-  "worktree": "../worktrees/repo/ticket-T-104",
-  "ticket_file": "docs/prd/specs/01-account-admin/tickets/104-<slug>.md",
-  "spec_ref": "docs/prd/specs/01-account-admin/spec.md@3",
+  "worktree": "../worktrees/repo/ticket-T-03-01",
+  "ticket_file": "docs/prd/specs/03-generation-pipeline/tickets/T-03-01-<slug>.md",
+  "spec_ref": "docs/prd/specs/03-generation-pipeline/spec.md@3",
   "design_ref": "docs/adr/0001-hybrid-product-image-generation.md@1",
   "input_handoff": null,
-  "output_handoff": ".herdr/runs/T-104/handoff.dev.json",
+  "output_handoff": ".herdr/runs/T-03-01/handoff.dev.json",
   "deadline": "2026-12-03T12:00:00+08:00"
 }
 ```

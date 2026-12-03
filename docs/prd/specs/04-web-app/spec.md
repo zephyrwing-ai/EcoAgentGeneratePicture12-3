@@ -1,8 +1,10 @@
 # SPEC-04 Web App
 
 状态：ready-for-agent  
-父 PRD：[PRD-05 核心业务流程](../../05-核心业务流程.md)、[PRD-06 页面与交互规格](../../06-页面与交互规格.md)、[PRD-09 生成任务与异常](../../09-生成任务与异常.md)、[PRD-10 历史记录与后台](../../10-历史记录与后台.md)、[PRD-11 非功能需求](../../11-非功能需求.md)、[PRD-12 验收标准与测试场景](../../12-验收标准与测试场景.md)  
-所属工单：[T-14](./tickets/14-result-workspace-downloads.md)、[T-18](./tickets/18-release-verification.md)  
+父 PRD：[PRD-04 核心业务流程](../../PRD-04-核心业务流程.md)、[PRD-05 页面与交互规格](../../PRD-05-页面与交互规格.md)、[PRD-08 生成任务与异常](../../PRD-08-生成任务与异常.md)、[PRD-09 历史记录与后台](../../PRD-09-历史记录与后台.md)、[PRD-10 非功能需求](../../PRD-10-非功能需求.md)、[PRD-11 验收标准与测试场景](../../PRD-11-验收标准与测试场景.md)
+
+所属工单：[T-04-01](./tickets/T-04-01-result-workspace-downloads.md)、[T-04-02](./tickets/T-04-02-release-verification.md)
+
 依赖：01、02、03 的 HTTP API  
 被依赖：端到端验收
 
@@ -268,8 +270,8 @@
 
 ## 13. 追踪
 
-父 PRD：[PRD-05](../../05-核心业务流程.md)、[PRD-06](../../06-页面与交互规格.md)、[PRD-09](../../09-生成任务与异常.md)、[PRD-10](../../10-历史记录与后台.md)、[PRD-11](../../11-非功能需求.md)、[PRD-12](../../12-验收标准与测试场景.md)
+父 PRD：[PRD-04](../../PRD-04-核心业务流程.md)、[PRD-05](../../PRD-05-页面与交互规格.md)、[PRD-08](../../PRD-08-生成任务与异常.md)、[PRD-09](../../PRD-09-历史记录与后台.md)、[PRD-10](../../PRD-10-非功能需求.md)、[PRD-11](../../PRD-11-验收标准与测试场景.md)
 
-所属工单：[T-14 结果工作台、版本对照与下载](./tickets/14-result-workspace-downloads.md)、[T-18 端到端体验、可访问性与安全验收](./tickets/18-release-verification.md)
+所属工单：[T-04-01 结果工作台、版本对照与下载](./tickets/T-04-01-result-workspace-downloads.md)、[T-04-02 端到端体验、可访问性与安全验收](./tickets/T-04-02-release-verification.md)
 
 关联 Specs：[SPEC-00](../00-platform/spec.md)、[SPEC-01](../01-account-admin/spec.md)、[SPEC-02](../02-product-intake/spec.md)、[SPEC-03](../03-generation-pipeline/spec.md)

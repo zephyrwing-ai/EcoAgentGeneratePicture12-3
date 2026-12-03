@@ -1,14 +1,16 @@
-# 04: Provider Gateway 与私有对象边界
+# T-03-01: Provider Gateway 与私有对象边界
 
 **What to build:** API 与 Worker 通过统一能力接口调用提示词与事实抽取、语音转写、商品抠图和场景生图能力。系统按 `mock` 或真实火山模式装配适配器，服务端从私有 MinIO 读取输入并暂存给 Provider，Provider 返回后立即校验、写入 MinIO、回读确认，同时记录可观测但不含密钥的调用元数据。
+
+**Queue order:** 04
 
 **Parent spec:** [SPEC-03 生成流水线](../spec.md)
 
 **Related specs:** [SPEC-00 工程基线与跨模块契约](../../00-platform/spec.md)、[SPEC-02 商品录入](../../02-product-intake/spec.md)
 
-**PRD refs:** [PRD-07](../../../07-商品资料语音与提示词.md)、[PRD-09](../../../09-生成任务与异常.md)、[PRD-11](../../../11-非功能需求.md)、[PRD-12](../../../12-验收标准与测试场景.md)
+**PRD refs:** [PRD-06](../../../PRD-06-商品资料语音与提示词.md)、[PRD-08](../../../PRD-08-生成任务与异常.md)、[PRD-10](../../../PRD-10-非功能需求.md)、[PRD-11](../../../PRD-11-验收标准与测试场景.md)
 
-**Blocked by:** 01: 可运行的本地全栈行走骨架
+**Blocked by:** T-00-01: 可运行的本地全栈行走骨架
 
 **Spec refs:** [SPEC-03](../spec.md) §6；[SPEC-00](../../00-platform/spec.md) §2.2、§2.3、§2.6、§5.4；AC-PIPELINE-16。
 

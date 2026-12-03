@@ -1,16 +1,18 @@
-# 12: 确定性中文合成与图像规则
+# T-03-06: 确定性中文合成与图像规则
 
 **What to build:** 合成器将商品主体、场景层、已确认资料文案、价格、Logo 和规则要求的 AI 标识合成为指定规格的最终图与 WebP 缩略图。中文标题、短句、参数和价格使用内置 Noto Sans SC 与确定性排版，性能数字与测试条件成组出现，价格按中文币种格式渲染。系统使用内置版本化 `ImagePolicy` 校验像素、主体安全区、文字覆盖率、文字框边界、Logo 区域、AI 标识和二维码区域，并在首次布局失败时自动重排。
+
+**Queue order:** 12
 
 **Parent spec:** [SPEC-03 生成流水线](../spec.md)
 
 **Related specs:** [SPEC-02 商品录入](../../02-product-intake/spec.md)、[SPEC-04 Web App](../../04-web-app/spec.md)
 
-**PRD refs:** [PRD-07](../../../07-商品资料语音与提示词.md)、[PRD-08](../../../08-保温包装图模板.md)、[PRD-09](../../../09-生成任务与异常.md)、[PRD-12](../../../12-验收标准与测试场景.md)
+**PRD refs:** [PRD-06](../../../PRD-06-商品资料语音与提示词.md)、[PRD-07](../../../PRD-07-保温包装图模板.md)、[PRD-08](../../../PRD-08-生成任务与异常.md)、[PRD-11](../../../PRD-11-验收标准与测试场景.md)
 
-**Blocked by:** 11: 商品主体保真与共享场景生成
+**Blocked by:** T-03-05: 商品主体保真与共享场景生成
 
-**Spec refs:** [SPEC-03](../spec.md) §7.3、§7.4、§4.2；[SPEC-00](../../00-platform/spec.md) §2.5、§2.7；支撑 AC-PIPELINE-02 的最终渲染事实校验，主验收见工单 08。
+**Spec refs:** [SPEC-03](../spec.md) §7.3、§7.4、§4.2；[SPEC-00](../../00-platform/spec.md) §2.5、§2.7；支撑 AC-PIPELINE-02 的最终渲染事实校验，主验收见 T-03-02。
 
 **Status:** ready-for-agent
 

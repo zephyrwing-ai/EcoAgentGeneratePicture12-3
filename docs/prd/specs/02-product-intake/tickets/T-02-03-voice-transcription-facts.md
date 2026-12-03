@@ -1,14 +1,16 @@
-# 07: 录音转写、事实抽取与逐项确认
+# T-02-03: 录音转写、事实抽取与逐项确认
 
 **What to build:** 店长可以录制或上传多段商品语音，查看规范化与转写状态，读取原始转写、编辑当前文本，并审阅带原文证据的事实候选。确认后的候选写入商品字段并保留来源、确认人和确认时间；转写失败时录音保留，店长可以重新转写或手动输入，第二段录音的新候选会合并到同一商品表单。
+
+**Queue order:** 07
 
 **Parent spec:** [SPEC-02 商品录入](../spec.md)
 
 **Related specs:** [SPEC-03 生成流水线](../../03-generation-pipeline/spec.md)、[SPEC-04 Web App](../../04-web-app/spec.md)
 
-**PRD refs:** [PRD-05](../../../05-核心业务流程.md)、[PRD-07](../../../07-商品资料语音与提示词.md)、[PRD-12](../../../12-验收标准与测试场景.md)
+**PRD refs:** [PRD-04](../../../PRD-04-核心业务流程.md)、[PRD-06](../../../PRD-06-商品资料语音与提示词.md)、[PRD-11](../../../PRD-11-验收标准与测试场景.md)
 
-**Blocked by:** 04: Provider Gateway 与私有对象边界；05: 商品草稿、字段事实与创建向导
+**Blocked by:** T-03-01: Provider Gateway 与私有对象边界；T-02-01: 商品草稿、字段事实与创建向导
 
 **Spec refs:** [SPEC-02](../spec.md) §5、§7；[SPEC-04](../../04-web-app/spec.md) §5.4；AC-INTAKE-03、AC-INTAKE-06、AC-INTAKE-07、AC-INTAKE-08、AC-INTAKE-09、AC-INTAKE-10。
 

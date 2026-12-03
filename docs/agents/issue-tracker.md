@@ -6,11 +6,12 @@
 
 - PRD 保存在 `docs/prd/`，索引为 `docs/prd/README.md`。
 - 工程规格保存在 `docs/prd/specs/<module>/spec.md`，索引为 `docs/prd/specs/README.md`。
-- 每个实现工单使用独立文件：`docs/prd/specs/<module>/tickets/<NN>-<slug>.md`。
-- 工单编号从 `01` 开始按依赖顺序全局递增，不按目录重新编号。
+- 每个实现工单使用独立文件：`docs/prd/specs/<module>/tickets/T-<SPEC>-<local>-<slug>.md`。
+- Ticket ID 使用 `T-<SPEC>-<local>`，其中 `<SPEC>` 是父 Spec 编号，`<local>` 是该 Spec 内的顺序。
+- `Queue order` 单独记录全局执行顺序；依赖关系使用完整 Ticket ID。
 - 所有新工单写入其 `Parent spec` 对应的 `tickets/` 目录；本文覆盖通用 `to-tickets` 技能模板中的默认目录。
 - 每个 Spec 在顶部记录 `父 PRD` 和 `所属工单`，在末尾重复完整的追踪链接。
-- 每个工单在顶部记录 `Parent spec`、`Related specs`、`PRD refs` 和 `Spec refs`。
+- 每个工单在顶部记录 `Queue order`、`Parent spec`、`Related specs`、`PRD refs` 和 `Spec refs`。
 - 工单使用 `**Blocked by:**` 记录前置工单的编号和标题；可立即开始的工单记录 `None (can start immediately)`。
 - 在文件靠近开头的位置使用 `**Status:**` 记录状态。状态名称及映射见 `docs/agents/triage-labels.md`。
 - 讨论记录追加在文件末尾的 `## Comments` 标题下。
