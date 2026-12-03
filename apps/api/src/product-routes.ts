@@ -190,6 +190,8 @@ function audioExtension(mimeType: string): string {
       return "mp3";
     case "audio/mp4":
       return "m4a";
+    case "audio/webm":
+      return "webm";
     case "audio/aac":
       return "aac";
     case "audio/ogg":
@@ -391,6 +393,31 @@ export function registerProductRoutes(
           acceptedForUse: processed.qualityStatus === "passed"
         }
       ]);
+
+      if (purpose === "logo") {
+        const current = await deps.productStore.getProduct(productId);
+        if (current !== null) {
+          try {
+            await deps.productService.saveFacts(context.user, productId, {
+              revision: current.product.revision,
+              facts: [
+                {
+                  fieldKey: "logoAssetId",
+                  value: originalId,
+                  sourceType: "photo",
+                  sourceRef: originalId,
+                  confirmationStatus: "candidate"
+                }
+              ]
+            });
+          } catch (error) {
+            request.log.warn(
+              { err: error, productId, assetId: originalId },
+              "logo fact candidate was not saved"
+            );
+          }
+        }
+      }
     } catch (error) {
       await Promise.all(
         writtenKeys.map((key) =>

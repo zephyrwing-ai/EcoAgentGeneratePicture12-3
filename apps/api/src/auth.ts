@@ -7,10 +7,14 @@ import {
   timingSafeEqual
 } from "node:crypto";
 import type { ApiConfig } from "@eco/core";
-import type {
-  AuthSession,
-  AuthUser,
-  LoginRequest
+import {
+  sessionCookieName,
+  type AuthAuditPage,
+  type AuthSession,
+  type AuthUser,
+  type LoginRequest,
+  type PasswordChangeRequest,
+  type ProfileUpdateRequest
 } from "@eco/contracts";
 import type {
   AuthUserRecord,
@@ -18,7 +22,7 @@ import type {
   SessionRecord
 } from "@eco/db";
 
-const SESSION_COOKIE = "eco_session";
+const SESSION_COOKIE = sessionCookieName;
 const IDLE_SESSION_MS = 7 * 24 * 60 * 60 * 1_000;
 const ABSOLUTE_SESSION_MS = 30 * 24 * 60 * 60 * 1_000;
 const TOUCH_INTERVAL_MS = 60 * 1_000;
@@ -76,6 +80,21 @@ export type LoginResult = {
 
 function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
+}
+
+function hashesEqual(left: string, right: string): boolean {
+  const leftBytes = Buffer.from(left, "hex");
+  const rightBytes = Buffer.from(right, "hex");
+
+  return (
+    leftBytes.length === rightBytes.length &&
+    leftBytes.length > 0 &&
+    timingSafeEqual(leftBytes, rightBytes)
+  );
+}
+
+function absoluteExpiry(session: Pick<SessionRecord, "createdAt">): Date {
+  return new Date(session.createdAt.getTime() + ABSOLUTE_SESSION_MS);
 }
 
 function toAuthUser(user: AuthUserRecord): AuthUser {
@@ -172,7 +191,13 @@ function parseCookies(header: string | undefined): Map<string, string> {
     const name = part.slice(0, separator).trim();
     const value = part.slice(separator + 1).trim();
     if (name.length > 0) {
-      cookies.set(name, decodeURIComponent(value));
+      let decoded = value;
+      try {
+        decoded = decodeURIComponent(value);
+      } catch {
+        decoded = value;
+      }
+      cookies.set(name, decoded);
     }
   }
 
@@ -269,7 +294,7 @@ export class AuthService {
     if (user === null || !passwordMatches) {
       this.#recordFailure(attemptKey);
       await this.#store.appendAudit({
-        actorUserId: user?.id ?? null,
+        actorUserId: null,
         action: "auth.login_failed",
         targetType: "user",
         targetId: user?.id ?? UNKNOWN_AUDIT_TARGET,
@@ -284,7 +309,7 @@ export class AuthService {
 
     if (user.status !== "active") {
       await this.#store.appendAudit({
-        actorUserId: user.id,
+        actorUserId: null,
         action: "auth.login_disabled",
         targetType: "user",
         targetId: user.id,
@@ -333,12 +358,13 @@ export class AuthService {
       session: {
         user: toAuthUser(user),
         csrfToken,
-        expiresAt: expiresAt.toISOString()
+        expiresAt: expiresAt.toISOString(),
+        absoluteExpiresAt: new Date(now.getTime() + ABSOLUTE_SESSION_MS).toISOString()
       },
       cookie: cookieValue(
         sessionToken,
-        this.#config.nodeEnv === "production",
-        Math.floor(IDLE_SESSION_MS / 1_000)
+        this.#config.authCookieSecure,
+        Math.floor(ABSOLUTE_SESSION_MS / 1_000)
       )
     };
   }
@@ -364,7 +390,7 @@ export class AuthService {
     }
 
     const csrfToken = this.csrfFor(sessionToken);
-    if (sha256(csrfToken) !== session.csrfTokenHash) {
+    if (!hashesEqual(sha256(csrfToken), session.csrfTokenHash)) {
       throw new AuthProblem("AUTH_REQUIRED", 401, "登录状态已失效");
     }
 
@@ -403,7 +429,118 @@ export class AuthService {
       targetId: context.user.id,
       result: "success"
     });
-    return clearCookie(this.#config.nodeEnv === "production");
+    return clearCookie(this.#config.authCookieSecure);
+  }
+
+  async updateProfile(
+    context: AuthContext,
+    input: ProfileUpdateRequest
+  ): Promise<AuthUser> {
+    const displayName = input.displayName.normalize("NFKC").trim();
+    const length = Array.from(displayName).length;
+
+    if (length < 1 || length > 64) {
+      throw new AuthProblem(
+        "VALIDATION_FAILED",
+        422,
+        "显示名称长度需要在 1 至 64 个字符之间"
+      );
+    }
+
+    const user = await this.#store.updateDisplayName(
+      context.user.id,
+      displayName
+    );
+    await this.#store.appendAudit({
+      actorUserId: context.user.id,
+      action: "auth.profile_updated",
+      targetType: "user",
+      targetId: context.user.id,
+      result: "success"
+    });
+    return toAuthUser(user);
+  }
+
+  async changePassword(
+    context: AuthContext,
+    input: PasswordChangeRequest
+  ): Promise<AuthSession> {
+    const user = await this.#store.findUserById(context.user.id);
+    if (user === null) {
+      throw new AuthProblem("AUTH_REQUIRED", 401, "登录状态已失效");
+    }
+    if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
+      throw new AuthProblem(
+        "VALIDATION_FAILED",
+        422,
+        "当前密码不正确",
+        { field: "currentPassword" }
+      );
+    }
+
+    const nextLength = Array.from(input.newPassword).length;
+    if (nextLength < 10 || nextLength > 128) {
+      throw new AuthProblem(
+        "VALIDATION_FAILED",
+        422,
+        "新密码长度需要在 10 至 128 个字符之间",
+        { field: "newPassword" }
+      );
+    }
+
+    const passwordHash = await hashPassword(input.newPassword);
+    const updated = await this.#store.updatePassword(
+      context.user.id,
+      passwordHash
+    );
+    await this.#store.revokeOtherSessions(
+      context.user.id,
+      context.session.id,
+      new Date()
+    );
+    await this.#store.appendAudit({
+      actorUserId: context.user.id,
+      action: "auth.password_changed",
+      targetType: "user",
+      targetId: context.user.id,
+      result: "success"
+    });
+
+    return {
+      user: toAuthUser(updated),
+      csrfToken: context.csrfToken,
+      expiresAt: context.session.expiresAt.toISOString(),
+      absoluteExpiresAt: absoluteExpiry(context.session).toISOString()
+    };
+  }
+
+  async listAuditEvents(
+    context: AuthContext,
+    limit = 20
+  ): Promise<AuthAuditPage> {
+    const safeLimit = Math.min(100, Math.max(1, limit));
+    const events = await this.#store.listAuditEventsForUser(
+      context.user.id,
+      safeLimit
+    );
+
+    return {
+      items: events.map((event) => ({
+        id: event.id,
+        action: event.action,
+        targetType: event.targetType,
+        targetId: event.targetId,
+        result: event.result,
+        metadata:
+          typeof event.metadata === "object" &&
+          event.metadata !== null &&
+          !Array.isArray(event.metadata)
+            ? (event.metadata as Record<string, unknown>)
+            : {},
+        createdAt: event.createdAt.toISOString()
+      })),
+      nextCursor: null
+    };
   }
 
   async createUser(
@@ -456,11 +593,11 @@ export class AuthService {
     csrfHeader: string | string[] | undefined
   ): void {
     const token = Array.isArray(csrfHeader) ? csrfHeader[0] : csrfHeader;
-    if (
-      token === undefined ||
-      token.length < 20 ||
-      sha256(token) !== sha256(context.csrfToken)
-    ) {
+    if (token === undefined || token.length < 20) {
+      throw new AuthProblem("FORBIDDEN", 403, "请求校验失败，请刷新页面后重试");
+    }
+
+    if (!hashesEqual(sha256(token), sha256(context.csrfToken))) {
       throw new AuthProblem("FORBIDDEN", 403, "请求校验失败，请刷新页面后重试");
     }
   }
@@ -474,13 +611,16 @@ export class AuthService {
       throw new AuthProblem("FORBIDDEN", 403, "请求来源无效");
     }
     const host = headers["x-forwarded-host"] ?? headers.host;
+    const protocol = headers["x-forwarded-proto"] ?? "http";
     const hostValue = Array.isArray(host) ? host[0] : host;
-    if (typeof hostValue !== "string") {
+    const protocolValue = Array.isArray(protocol) ? protocol[0] : protocol;
+    if (typeof hostValue !== "string" || typeof protocolValue !== "string") {
       throw new AuthProblem("FORBIDDEN", 403, "请求来源无效");
     }
     try {
       const originUrl = new URL(origin);
-      if (originUrl.host !== hostValue) {
+      const expectedOrigin = new URL(`${protocolValue}://${hostValue}`);
+      if (originUrl.origin !== expectedOrigin.origin) {
         throw new AuthProblem("FORBIDDEN", 403, "请求来源无效");
       }
     } catch {
@@ -495,7 +635,7 @@ export class AuthService {
   }
 
   clearCookie(): string {
-    return clearCookie(this.#config.nodeEnv === "production");
+    return clearCookie(this.#config.authCookieSecure);
   }
 
   #assertNotRateLimited(key: string): void {
@@ -504,10 +644,18 @@ export class AuthService {
       return;
     }
     if (attempt.blockedUntil > Date.now()) {
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil((attempt.blockedUntil - Date.now()) / 1_000)
+      );
       throw new AuthProblem(
         "RATE_LIMITED",
         429,
-        "登录失败次数过多，请 15 分钟后再试"
+        "登录失败次数过多，请稍后再试",
+        {
+          retryAfterSeconds,
+          scope: "login"
+        }
       );
     }
     if (attempt.blockedUntil > 0) {
@@ -530,8 +678,4 @@ export class AuthService {
     }
     this.#attempts.set(key, attempt);
   }
-}
-
-export function authUserFromContext(context: AuthContext): AuthUser {
-  return context.user;
 }

@@ -8,7 +8,8 @@ export type AudioMimeType =
   | "audio/ogg"
   | "audio/opus"
   | "audio/aac"
-  | "audio/mp4";
+  | "audio/mp4"
+  | "audio/webm";
 
 export const MAX_IMAGE_INPUT_BYTES = 30 * 1024 * 1024;
 export const MAX_AUDIO_INPUT_BYTES = 100 * 1024 * 1024;
@@ -26,7 +27,8 @@ const mimeAliases: Readonly<Record<string, string>> = {
   "application/ogg": "audio/ogg",
   "audio/x-opus+ogg": "audio/opus",
   "audio/m4a": "audio/mp4",
-  "audio/x-m4a": "audio/mp4"
+  "audio/x-m4a": "audio/mp4",
+  "audio/x-matroska": "audio/webm"
 };
 
 export function normalizeMimeType(value: string): string {
@@ -108,6 +110,16 @@ export function detectMediaMimeType(data: Buffer): string | undefined {
     return "audio/mp4";
   }
 
+  if (
+    data.length >= 4 &&
+    data[0] === 0x1a &&
+    data[1] === 0x45 &&
+    data[2] === 0xdf &&
+    data[3] === 0xa3
+  ) {
+    return "audio/webm";
+  }
+
   return undefined;
 }
 
@@ -159,7 +171,8 @@ export function assertAudioInput(
     "audio/ogg",
     "audio/opus",
     "audio/aac",
-    "audio/mp4"
+    "audio/mp4",
+    "audio/webm"
   ];
 
   if (detected === undefined || !allowed.includes(detected)) {
@@ -171,7 +184,10 @@ export function assertAudioInput(
 
   const normalizedDeclaredMimeType = normalizeMimeType(declaredMimeType);
   const containerCompatible =
-    detected === "audio/opus" && normalizedDeclaredMimeType === "audio/ogg";
+    (detected === "audio/opus" && normalizedDeclaredMimeType === "audio/ogg") ||
+    (detected === "audio/webm" &&
+      (normalizedDeclaredMimeType === "audio/webm" ||
+        normalizedDeclaredMimeType === "video/webm"));
 
   if (normalizedDeclaredMimeType !== detected && !containerCompatible) {
     throw new AdapterProviderError(

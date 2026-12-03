@@ -167,7 +167,7 @@ function createRealStatusService(input: IntegrationContext): SystemStatusService
 }
 
 describe.skipIf(!integrationEnabled)(
-  "T-01 infrastructure integration (requires RUN_INTEGRATION_TESTS=1)",
+  "Foundation and product intake integration (requires RUN_INTEGRATION_TESTS=1)",
   () => {
     beforeAll(async () => {
       const config = readIntegrationConfig();
@@ -214,6 +214,58 @@ describe.skipIf(!integrationEnabled)(
           "worker_heartbeats_last_heartbeat_at_idx"
         ])
       );
+    });
+
+    it("applies the SPEC-02 product intake schema", async () => {
+      const { database } = integration();
+      const tables = await database.$queryRaw<TableRow[]>`
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = current_schema()
+          AND table_name IN (
+            'users',
+            'sessions',
+            'products',
+            'product_fact_values',
+            'product_assets',
+            'voice_recordings',
+            'voice_transcripts',
+            'audit_events'
+          )
+        ORDER BY table_name
+      `;
+      const indexes = await database.$queryRaw<IndexRow[]>`
+        SELECT indexname
+        FROM pg_indexes
+        WHERE schemaname = current_schema()
+          AND tablename IN ('products', 'product_fact_values', 'voice_recordings')
+      `;
+      const extensions = await database.$queryRaw<Array<{ extname: string }>>`
+        SELECT extname
+        FROM pg_extension
+        WHERE extname = 'citext'
+      `;
+
+      expect(tables.map((row) => row.table_name)).toEqual(
+        expect.arrayContaining([
+          "audit_events",
+          "product_assets",
+          "product_fact_values",
+          "products",
+          "sessions",
+          "users",
+          "voice_recordings",
+          "voice_transcripts"
+        ])
+      );
+      expect(indexes.map((row) => row.indexname)).toEqual(
+        expect.arrayContaining([
+          "products_owner_user_id_updated_at_idx",
+          "product_fact_values_product_id_field_key_key",
+          "voice_recordings_status_created_at_idx"
+        ])
+      );
+      expect(extensions.map((row) => row.extname)).toEqual(["citext"]);
     });
 
     it("keeps the object bucket private while authenticated access works", async () => {

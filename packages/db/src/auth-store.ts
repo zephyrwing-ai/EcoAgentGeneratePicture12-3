@@ -41,6 +41,16 @@ export type AuditInput = {
   metadata?: Record<string, unknown>;
 };
 
+export type AuditRecord = {
+  id: string;
+  action: string;
+  targetType: AuditTargetType;
+  targetId: string;
+  result: AuditResult;
+  metadata: Prisma.JsonValue;
+  createdAt: Date;
+};
+
 function toUserRecord(row: {
   id: string;
   username: string;
@@ -180,6 +190,76 @@ export class PrismaAuthStore {
       where: { userId, revokedAt: null },
       data: { revokedAt }
     });
+  }
+
+  async revokeOtherSessions(
+    userId: string,
+    currentSessionId: string,
+    revokedAt: Date
+  ): Promise<void> {
+    await this.#database.session.updateMany({
+      where: {
+        userId,
+        id: { not: currentSessionId },
+        revokedAt: null
+      },
+      data: { revokedAt }
+    });
+  }
+
+  async updateDisplayName(
+    userId: string,
+    displayName: string
+  ): Promise<AuthUserRecord> {
+    const row = await this.#database.user.update({
+      where: { id: userId },
+      data: { displayName }
+    });
+    return toUserRecord(row);
+  }
+
+  async updatePassword(
+    userId: string,
+    passwordHash: string
+  ): Promise<AuthUserRecord> {
+    const row = await this.#database.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash,
+        mustChangePassword: false,
+        passwordExpiresAt: null
+      }
+    });
+    return toUserRecord(row);
+  }
+
+  async listAuditEventsForUser(
+    userId: string,
+    limit: number
+  ): Promise<AuditRecord[]> {
+    const rows = await this.#database.auditEvent.findMany({
+      where: {
+        OR: [
+          { actorUserId: userId },
+          {
+            targetType: "user",
+            targetId: userId
+          }
+        ]
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: limit
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      action: row.action,
+      targetType: row.targetType,
+      targetId: row.targetId,
+      result: row.result,
+      metadata: row.metadataJson,
+      createdAt: row.createdAt
+    }));
   }
 
   async appendAudit(input: AuditInput): Promise<void> {

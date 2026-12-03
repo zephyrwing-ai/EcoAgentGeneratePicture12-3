@@ -1,7 +1,6 @@
 import {
   PRODUCT_FIELD_DEFINITION_BY_KEY,
   PRODUCT_FIELD_DEFINITIONS,
-  PRODUCT_FIELD_KEYS,
   PRODUCT_GROUP_LABELS,
   factCandidateSchema,
   factExtractionOutputSchema,
@@ -186,7 +185,11 @@ function optionalNumber(
   value: unknown,
   integer: boolean
 ): number | null {
-  if (value === null || value === undefined || value === "") {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  if (typeof value === "string" && value.trim() === "") {
     return null;
   }
 
@@ -194,7 +197,11 @@ function optionalNumber(
     typeof value === "number"
       ? value
       : typeof value === "string"
-        ? Number(value.trim())
+        ? Number(
+            value
+              .replace(/[,，\s]/g, "")
+              .match(/^-?\d+(?:\.\d+)?/)?.[0] ?? Number.NaN
+          )
         : Number.NaN;
 
   if (!Number.isFinite(parsed)) {
@@ -260,6 +267,14 @@ export function normalizeFactValue(
   definition: ProductFieldDefinition,
   value: unknown
 ): unknown {
+  if (definition.key === "currency") {
+    const normalized = optionalString(definition, value)?.toUpperCase() ?? null;
+    if (normalized !== null && !/^[A-Z]{3}$/.test(normalized)) {
+      throw new ProductFactValidationError(definition.key, "需要三位币种代码");
+    }
+    return normalized;
+  }
+
   switch (definition.type) {
     case "text":
     case "textarea":
@@ -309,7 +324,8 @@ export function normalizeProductFacts(
 
     const definition = PRODUCT_FIELD_DEFINITION_BY_KEY[fact.fieldKey];
     const value = normalizeFactValue(definition, fact.value);
-    const confirmed = fact.confirmationStatus === "confirmed";
+    const confirmationStatus = fact.confirmationStatus ?? "candidate";
+    const confirmed = confirmationStatus === "confirmed";
 
     if (confirmed && value === null && definition.required) {
       throw new ProductFactValidationError(definition.key, "确认值不能为空");
@@ -318,28 +334,15 @@ export function normalizeProductFacts(
     return {
       fieldKey: fact.fieldKey,
       value,
-      sourceType: productFactSourceSchema.parse(fact.sourceType),
+      sourceType: productFactSourceSchema.parse(fact.sourceType ?? "user"),
       sourceRef: fact.sourceRef ?? null,
       confirmationStatus: productFactConfirmationSchema.parse(
-        fact.confirmationStatus
+        confirmationStatus
       ),
       confirmedByUserId: confirmed ? actorUserId : null,
       confirmedAt: confirmed ? now : null
     };
   });
-}
-
-export function clearFactConfirmation(
-  fact: NormalizedProductFact,
-  actorUserId: string
-): NormalizedProductFact {
-  return {
-    ...fact,
-    confirmationStatus: "candidate",
-    confirmedByUserId: null,
-    confirmedAt: null,
-    sourceRef: fact.sourceRef ?? actorUserId
-  };
 }
 
 export function factValue(record: ProductFactRecord | undefined): unknown {
@@ -414,8 +417,8 @@ export function syncCoreFromFacts(
   const sync: ProductCoreSync = {};
   const name = confirmedValue("name");
   const shape = confirmedValue("shape");
-  const price = confirmedValue("currentPriceMinor");
-  const originalPrice = confirmedValue("originalPriceMinor");
+  const price = values.get("currentPriceMinor");
+  const originalPrice = values.get("originalPriceMinor");
   const currency = confirmedValue("currency");
   const targetPlatform = confirmedValue("targetPlatform");
 
@@ -425,11 +428,12 @@ export function syncCoreFromFacts(
   if (shape === "backpack" || shape === "tote" || shape === "generic") {
     sync.shape = shape;
   }
-  if (typeof price === "number") {
-    sync.currentPriceMinor = price;
+  if (price?.confirmationStatus === "confirmed") {
+    sync.currentPriceMinor = typeof price.value === "number" ? price.value : null;
   }
-  if (typeof originalPrice === "number") {
-    sync.originalPriceMinor = originalPrice;
+  if (originalPrice?.confirmationStatus === "confirmed") {
+    sync.originalPriceMinor =
+      typeof originalPrice.value === "number" ? originalPrice.value : null;
   }
   if (typeof currency === "string") {
     sync.currency = currency.toUpperCase();
@@ -583,7 +587,8 @@ export function parseFactExtraction(
     if (existing.has(candidate.fieldKey)) {
       return;
     }
-    if (!transcriptText.includes(candidate.evidenceText.trim())) {
+    const evidence = candidate.evidenceText.replace(/\s+/g, "");
+    if (!transcriptText.replace(/\s+/g, "").includes(evidence)) {
       return;
     }
 
@@ -643,5 +648,3 @@ export function toTranscriptView(input: {
     updatedAt: input.updatedAt.toISOString()
   };
 }
-
-export const PRODUCT_FIELD_KEY_SET = new Set<string>(PRODUCT_FIELD_KEYS);

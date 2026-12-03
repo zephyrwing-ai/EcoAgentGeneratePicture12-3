@@ -199,6 +199,8 @@ function audioFormat(mimeType: string): {
       return { format: "aac" };
     case "audio/mp4":
       return { format: "m4a" };
+    case "audio/webm":
+      return { format: "webm" };
     default:
       throw new AdapterProviderError(
         "PROVIDER_INVALID_INPUT",

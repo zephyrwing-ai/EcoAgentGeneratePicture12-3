@@ -47,6 +47,9 @@ docs/
 │           └── tickets/
 ├── research/
 │   └── 01-产品研究与电商素材规范.md
+├── bugs/
+│   ├── README.md
+│   └── BUG-*.md
 ├── adr/
 ├── raw/
 └── agents/
@@ -60,6 +63,7 @@ docs/
 | Specs | `docs/prd/specs/<module>/spec.md` | 模块边界、API、数据、状态、工程验收和测试契约 | 可编码的系统契约 |
 | Tickets | `docs/prd/specs/<module>/tickets/` | 可独立执行和验收的纵向切片 | 实现范围、依赖和验收清单 |
 | Research | `docs/research/` | 支撑产品判断的研究、平台规则和证据 | 研究结论与来源 |
+| Bugs | `docs/bugs/` | 已发现和已修复缺陷的位置、复现、根因与验证 | 缺陷事实与回归依据 |
 | ADR | `docs/adr/` | 架构决策及其后果 | 决策记录 |
 | Raw | `docs/raw/` | 原始录音、官方资料和历史输入 | 未加工的原始证据 |
 | Agents | `docs/agents/` | 任务管理、领域文档和 Agent 执行约定 | 工作流规则 |
@@ -81,3 +85,4 @@ docs/
 - 工程实现从 [Specs 索引](./prd/specs/README.md) 开始。
 - 执行队列从 [Specs 索引](./prd/specs/README.md) 的工单映射开始。
 - 产品研究、平台规则和历史证据从 [研究文档](./research/01-产品研究与电商素材规范.md) 开始。
+- 缺陷复现、根因与修复验证从 [Bug 记录](./bugs/README.md) 开始。

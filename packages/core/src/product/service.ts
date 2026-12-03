@@ -1,15 +1,12 @@
 import {
-  PRODUCT_FIELD_DEFINITION_BY_KEY,
   type AuthUser,
   type ProductDetail,
   type ProductList,
   type ProductStatus,
-  type ProductSummary,
   type SaveProductFactsRequest,
   type UpdateProductRequest
 } from "@eco/contracts";
 import {
-  ProductFactValidationError,
   computeReadiness,
   normalizeProductFacts,
   syncCoreFromFacts,
@@ -147,13 +144,6 @@ export class ProductService {
     return status;
   }
 
-  async refuseInvalidField(error: unknown): Promise<never> {
-    if (error instanceof ProductFactValidationError) {
-      throw error;
-    }
-    throw error;
-  }
-
   async #getAuthorizedBundle(
     actor: AuthUser,
     productId: string,
@@ -204,20 +194,4 @@ export class ProductService {
 
     return toProductDetail(result.bundle);
   }
-}
-
-export function fieldDefinition(fieldKey: keyof typeof PRODUCT_FIELD_DEFINITION_BY_KEY) {
-  return PRODUCT_FIELD_DEFINITION_BY_KEY[fieldKey];
-}
-
-export function summarizeProducts(products: ProductSummary[]): {
-  total: number;
-  ready: number;
-  draft: number;
-} {
-  return {
-    total: products.length,
-    ready: products.filter((product) => product.status === "ready").length,
-    draft: products.filter((product) => product.status === "draft").length
-  };
 }

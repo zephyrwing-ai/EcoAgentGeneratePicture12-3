@@ -112,6 +112,13 @@ export function buildApiApp(options: ApiAppOptions): FastifyInstance {
       }
 
       if (error instanceof AuthProblem) {
+        if (
+          error.code === "RATE_LIMITED" &&
+          typeof error.details?.retryAfterSeconds === "number"
+        ) {
+          reply.header("retry-after", String(error.details.retryAfterSeconds));
+        }
+
         return reply
           .status(error.statusCode)
           .send(

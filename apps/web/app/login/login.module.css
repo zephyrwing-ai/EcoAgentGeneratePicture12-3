@@ -1,0 +1,158 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background:
+    radial-gradient(circle at 10% 0%, rgba(222, 241, 226, 0.9), transparent 38%),
+    radial-gradient(circle at 90% 10%, rgba(247, 237, 216, 0.9), transparent 34%),
+    #f4f1ea;
+  color: #20312b;
+}
+
+.card {
+  width: min(100%, 460px);
+  padding: 42px;
+  border: 1px solid rgba(32, 49, 43, 0.14);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 24px 70px rgba(44, 63, 56, 0.12);
+  backdrop-filter: blur(18px);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.wordmark span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px;
+  background: #20312b;
+  color: #f4f1ea;
+  font-size: 13px;
+}
+
+.eyebrow {
+  margin: 34px 0 8px;
+  color: #6a7d72;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.card h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(32px, 7vw, 44px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.lede {
+  margin: 16px 0 28px;
+  color: #5e7167;
+  line-height: 1.7;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.form label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.form input {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid rgba(32, 49, 43, 0.2);
+  border-radius: 14px;
+  padding: 0 14px;
+  background: #fffdf8;
+  color: inherit;
+  font: inherit;
+}
+
+.form input:focus-visible {
+  outline: 3px solid rgba(58, 122, 91, 0.3);
+  outline-offset: 2px;
+}
+
+.passwordRow {
+  display: flex;
+  gap: 8px;
+}
+
+.reveal {
+  min-width: 64px;
+  min-height: 48px;
+  border: 1px solid rgba(32, 49, 43, 0.16);
+  border-radius: 14px;
+  background: transparent;
+  color: #40564b;
+  cursor: pointer;
+}
+
+.submit {
+  min-height: 50px;
+  border: 0;
+  border-radius: 999px;
+  background: #20312b;
+  color: #fffdf8;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f9e7e3;
+  color: #8d2f22;
+  line-height: 1.5;
+}
+
+.notice {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px solid rgba(141, 47, 34, 0.16);
+  border-radius: 12px;
+  background: #fbf0e7;
+  color: #804132;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.hint {
+  margin: 24px 0 0;
+  color: #7a8b81;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+  .card {
+    padding: 28px 22px;
+    border-radius: 22px;
+  }
+}

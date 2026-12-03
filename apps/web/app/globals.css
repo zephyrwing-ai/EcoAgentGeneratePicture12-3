@@ -95,6 +95,7 @@ code {
   font-family: "SFMono-Regular", monospace;
   font-size: 11px;
   letter-spacing: 0.08em;
+  text-decoration: none;
   text-transform: uppercase;
 }
 

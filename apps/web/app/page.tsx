@@ -11,10 +11,10 @@ export default function HomePage() {
           <span>EcoAgent</span>
         </a>
 
-        <div className="foundation-tag">
+        <a className="foundation-tag" href="/products">
           <span className="foundation-dot" aria-hidden="true" />
-          Foundation 01
-        </div>
+          进入商品工作台
+        </a>
       </header>
 
       <section className="hero" aria-labelledby="page-title">

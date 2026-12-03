@@ -43,17 +43,6 @@ function dispositionValue(
   return match?.[1] ?? match?.[2]?.trim();
 }
 
-function trimTrailingCrlf(buffer: Buffer): Buffer {
-  if (
-    buffer.length >= 2 &&
-    buffer[buffer.length - 2] === 0x0d &&
-    buffer[buffer.length - 1] === 0x0a
-  ) {
-    return buffer.subarray(0, buffer.length - 2);
-  }
-  return buffer;
-}
-
 export function parseMultipart(
   body: Buffer,
   contentType: string,
@@ -64,12 +53,20 @@ export function parseMultipart(
   }
   const boundary = boundaryFrom(contentType);
   const delimiter = Buffer.from(`--${boundary}`, "latin1");
+  const partSeparator = Buffer.concat([Buffer.from("\r\n"), delimiter]);
+  const headerEndMarker = Buffer.from("\r\n\r\n");
   const fields: Record<string, string> = {};
   let file: MultipartFile | null = null;
-  let offset = body.indexOf(delimiter);
+  let offset: number;
 
-  if (offset < 0) {
-    throw new MultipartError("multipart 结构无效");
+  if (body.subarray(0, delimiter.length).equals(delimiter)) {
+    offset = 0;
+  } else {
+    const firstSeparator = body.indexOf(partSeparator);
+    if (firstSeparator < 0) {
+      throw new MultipartError("multipart 结构无效");
+    }
+    offset = firstSeparator + 2;
   }
 
   while (offset >= 0) {
@@ -82,18 +79,19 @@ export function parseMultipart(
       body[partStart] === 0x0d && body[partStart + 1] === 0x0a
         ? partStart + 2
         : partStart;
-    const headerEnd = body.indexOf(Buffer.from("\r\n\r\n"), headerStart);
+    const headerEnd = body.indexOf(headerEndMarker, headerStart);
     if (headerEnd < 0) {
       throw new MultipartError("multipart 头部无效");
     }
 
-    const nextOffset = body.indexOf(delimiter, headerEnd + 4);
-    if (nextOffset < 0) {
+    const contentStart = headerEnd + headerEndMarker.length;
+    const nextSeparator = body.indexOf(partSeparator, contentStart);
+    if (nextSeparator < 0) {
       throw new MultipartError("multipart 缺少结束边界");
     }
 
     const headers = body.subarray(headerStart, headerEnd).toString("latin1");
-    const content = trimTrailingCrlf(body.subarray(headerEnd + 4, nextOffset));
+    const content = body.subarray(contentStart, nextSeparator);
     const disposition = headerValue(headers, "content-disposition");
     if (disposition === undefined) {
       throw new MultipartError("multipart 缺少 content-disposition");
@@ -125,7 +123,7 @@ export function parseMultipart(
       fields[name] = content.toString("utf8");
     }
 
-    offset = nextOffset;
+    offset = nextSeparator + 2;
   }
 
   return { fields, file };

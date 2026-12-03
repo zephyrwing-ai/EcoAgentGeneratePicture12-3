@@ -2,6 +2,10 @@
 
 FROM node:22-bookworm-slim AS build
 
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
+
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -35,6 +39,10 @@ EXPOSE 3001
 CMD ["node", "apps/api/dist/index.js"]
 
 FROM build AS worker
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg \
+  && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production
 CMD ["node", "apps/worker/dist/index.js"]

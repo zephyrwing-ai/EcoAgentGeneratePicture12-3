@@ -47,7 +47,7 @@ function encodeOriginal(
   format: ProcessedImage["format"]
 ): Promise<Buffer> {
   if (format === "jpeg") {
-    return image.jpeg({ quality: 92, mozjpeg: true }).toBuffer();
+    return image.jpeg({ quality: 92 }).toBuffer();
   }
   if (format === "webp") {
     return image.webp({ quality: 92 }).toBuffer();

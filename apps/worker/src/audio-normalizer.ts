@@ -30,6 +30,8 @@ function extensionForMimeType(mimeType: string): string {
       return "mp3";
     case "audio/mp4":
       return "m4a";
+    case "audio/webm":
+      return "webm";
     case "audio/aac":
       return "aac";
     case "audio/ogg":

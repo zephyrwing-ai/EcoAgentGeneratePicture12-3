@@ -60,7 +60,11 @@ const apiConfigSchema = providerEnvironmentSchema
     API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
     DATABASE_URL: z.string().url(),
     WORKER_HEARTBEAT_STALE_MS: z.coerce.number().int().positive().default(45_000),
-    SESSION_SECRET: z.string().min(24).default("eco-local-session-secret-change-me"),
+    SESSION_SECRET: z
+      .string()
+      .min(32)
+      .default("eco-local-session-secret-change-me-32"),
+    AUTH_COOKIE_SECURE: z.enum(["true", "false"]).default("false"),
     BOOTSTRAP_ADMIN_USERNAME: z.string().trim().min(3).max(32).default("admin"),
     BOOTSTRAP_ADMIN_PASSWORD: z.string().min(10).max(128).default("eco-local-admin-password"),
     BOOTSTRAP_ADMIN_DISPLAY_NAME: z.string().trim().min(1).max(80).default("管理员")
@@ -122,6 +126,7 @@ export type ApiConfig = {
   provider: ProviderConfig;
   workerHeartbeatStaleMs: number;
   sessionSecret: string;
+  authCookieSecure: boolean;
   bootstrapAdmin: {
     username: string;
     password: string;
@@ -259,6 +264,7 @@ export function readApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     provider,
     workerHeartbeatStaleMs: parsed.WORKER_HEARTBEAT_STALE_MS,
     sessionSecret: parsed.SESSION_SECRET,
+    authCookieSecure: parsed.AUTH_COOKIE_SECURE === "true",
     bootstrapAdmin: {
       username: parsed.BOOTSTRAP_ADMIN_USERNAME,
       password: parsed.BOOTSTRAP_ADMIN_PASSWORD,

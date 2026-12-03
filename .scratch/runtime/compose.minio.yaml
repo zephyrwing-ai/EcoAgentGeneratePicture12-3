@@ -1,0 +1,14 @@
+services:
+  minio:
+    image: bitnamilegacy/minio:2025.7.23
+    command: ["/opt/bitnami/scripts/minio/run.sh"]
+    environment:
+      MINIO_DEFAULT_BUCKETS: ${MINIO_BUCKET:-eco-agent-private}
+    volumes:
+      - minio-data:/bitnami/minio/data
+
+  minio-init:
+    image: bitnamilegacy/minio-client:2025.7.21
+    entrypoint: ["/bin/sh", "/scripts/init.sh"]
+    environment:
+      PATH: /opt/bitnami/minio-client/bin:/usr/local/bin:/usr/bin:/bin
