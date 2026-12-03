@@ -1,0 +1,14 @@
+.git
+.herdr
+.next
+.pnpm-store
+.scratch
+coverage
+docs
+node_modules
+playwright-report
+test-results
+*.log
+*.tsbuildinfo
+.env
+.env.*

@@ -1,6 +1,8 @@
 # 保温包 AI 电商套图 App
 
-**Status:** ready-for-agent
+**Status:** historical
+
+> 本文件是规格形成前的探索输入，保留用于追溯。正式产品需求见 `docs/prd/`，工程规格见 `docs/prd/specs/README.md`，执行工单保存在各 Spec 的 `tickets/` 目录。
 
 ## Problem Statement
 
@@ -108,5 +110,5 @@
 - 产品行为来自 `docs/prd/`。
 - 领域词汇来自 `GLOSSARY.md`。
 - 架构决策来自 `docs/adr/`。
-- 工程契约索引为 `docs/specs/README.md`。
-- 下一步使用 `/to-tickets` 在当前功能目录创建按依赖排序的实现任务。
+- 工程契约索引为 `docs/prd/specs/README.md`。
+- 正式实现工单已按模块发布到 `docs/prd/specs/<module>/tickets/`。

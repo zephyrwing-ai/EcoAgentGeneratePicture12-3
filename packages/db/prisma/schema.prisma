@@ -1,0 +1,22 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model WorkerHeartbeat {
+  id              String    @id @default(cuid())
+  instanceId      String    @unique @map("instance_id")
+  buildVersion    String    @map("build_version")
+  startedAt       DateTime  @map("started_at")
+  lastHeartbeatAt DateTime  @map("last_heartbeat_at")
+  stoppedAt       DateTime? @map("stopped_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([lastHeartbeatAt])
+  @@map("worker_heartbeats")
+}

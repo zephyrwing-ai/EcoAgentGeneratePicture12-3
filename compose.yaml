@@ -1,0 +1,189 @@
+name: eco-agent-picture
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-eco_agent}
+      POSTGRES_USER: ${POSTGRES_USER:-eco_agent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eco_local_password}
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-eco_agent} -d ${POSTGRES_DB:-eco_agent}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  minio:
+    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-09-07T16-13-09Z}
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-eco_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eco_minio_local_password}
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl --fail --silent http://127.0.0.1:9000/minio/health/live >/dev/null",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - minio-data:/data
+    restart: unless-stopped
+
+  minio-init:
+    image: ${MINIO_MC_IMAGE:-minio/mc:RELEASE.2025-08-13T08-35-41Z}
+    entrypoint: ["/bin/sh", "/scripts/init.sh"]
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-eco_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eco_minio_local_password}
+      MINIO_BUCKET: ${MINIO_BUCKET:-eco-agent-private}
+    depends_on:
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./infra/minio/init.sh:/scripts/init.sh:ro
+    restart: "no"
+
+  migrate:
+    build:
+      context: .
+      target: api
+    command:
+      [
+        "pnpm",
+        "--filter",
+        "@eco/db",
+        "run",
+        "prisma:migrate:deploy",
+      ]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://eco_agent:eco_local_password@postgres:5432/eco_agent?schema=public}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      NODE_ENV: production
+      APP_VERSION: ${APP_VERSION:-dev}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      API_PORT: 3001
+      DATABASE_URL: ${DATABASE_URL:-postgresql://eco_agent:eco_local_password@postgres:5432/eco_agent?schema=public}
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-eco_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eco_minio_local_password}
+      MINIO_BUCKET: ${MINIO_BUCKET:-eco-agent-private}
+      PROVIDER_MODE: ${PROVIDER_MODE:-mock}
+      ARK_API_KEY: ${ARK_API_KEY:-}
+      MEDIAKIT_API_KEY: ${MEDIAKIT_API_KEY:-}
+      SPEECH_API_KEY: ${SPEECH_API_KEY:-}
+      VOLC_API_KEY: ${VOLC_API_KEY:-}
+      WORKER_HEARTBEAT_STALE_MS: ${WORKER_HEARTBEAT_STALE_MS:-45000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      NODE_ENV: production
+      APP_VERSION: ${APP_VERSION:-dev}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://eco_agent:eco_local_password@postgres:5432/eco_agent?schema=public}
+      WORKER_HEARTBEAT_INTERVAL_MS: ${WORKER_HEARTBEAT_INTERVAL_MS:-15000}
+      WORKER_HEARTBEAT_STALE_MS: ${WORKER_HEARTBEAT_STALE_MS:-45000}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "apps/worker/dist/healthcheck.js"]
+      interval: 10s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      API_INTERNAL_URL: http://api:3001
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  verify:
+    profiles: ["tools"]
+    build:
+      context: .
+      target: api
+    command: ["pnpm", "verify"]
+    environment:
+      NODE_ENV: test
+      APP_VERSION: ${APP_VERSION:-dev}
+      LOG_LEVEL: silent
+      DATABASE_URL: ${DATABASE_URL:-postgresql://eco_agent:eco_local_password@postgres:5432/eco_agent?schema=public}
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-eco_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eco_minio_local_password}
+      MINIO_BUCKET: ${MINIO_BUCKET:-eco-agent-private}
+      PROVIDER_MODE: mock
+    restart: "no"
+
+volumes:
+  postgres-data:
+  minio-data:

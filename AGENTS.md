@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-项目任务使用本地 Markdown 管理，执行工单保存在 `docs/Tickets/`；功能规格与探索记录保存在 `.scratch/`。参见 `docs/agents/issue-tracker.md`。
+项目任务使用本地 Markdown 管理。产品需求保存在 `docs/prd/`，工程规格保存在 `docs/prd/specs/<module>/spec.md`，执行工单保存在对应 Spec 的 `tickets/` 目录，探索记录保存在 `.scratch/`。参见 `docs/agents/issue-tracker.md` 和 `docs/README.md`。
 
 ### Triage labels
 

@@ -1,0 +1,32 @@
+{
+  "name": "eco-agent-picture",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.26.2",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present run build",
+    "predev": "pnpm --filter \"./packages/*\" build",
+    "dev": "pnpm -r --parallel --if-present run dev",
+    "lint": "oxlint --deny-warnings apps packages",
+    "pretest": "pnpm build",
+    "test": "pnpm -r --if-present run test",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test",
+    "db:generate": "pnpm --filter @eco/db prisma:generate",
+    "docker:config": "docker compose config",
+    "docker:verify": "docker compose --profile tools run --rm --no-deps verify",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f --tail=200"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "oxlint": "^1.69.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.10"
+  }
+}

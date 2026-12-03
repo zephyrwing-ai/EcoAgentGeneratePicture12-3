@@ -10,13 +10,13 @@
 
 ## 0. Supervisor 自启动协议
 
-主 Agent 收到本文与 `docs/Tickets/` 后，按本节启动，不需要等待额外说明。
+主 Agent 收到本文与 `docs/prd/specs/` 后，按本节启动，不需要等待额外说明。
 
 用户入口指令：
 
 ```text
 Read docs/agents/HERDR_TICKET_LOOP_OPERATIONS_SPEC.md.
-Execute the Supervisor Self-Start protocol for docs/Tickets/*.md.
+Execute the Supervisor Self-Start protocol for docs/prd/specs/**/tickets/*.md.
 Create the required Herdr panes and agents, load their role contracts, then run the ticket queue.
 Continue until the queue is empty, a stop file exists, or a ticket is escalated.
 ```
@@ -26,8 +26,8 @@ Continue until the queue is empty, a stop file exists, or a ticket is escalated.
 ```bash
 test "${HERDR_ENV:-}" = 1
 command -v herdr
-test -d docs/Tickets
-test -d docs/specs
+test -d docs/prd/specs
+test -f docs/prd/specs/README.md
 ```
 
 任一检查失败时，主 Agent 返回：
@@ -40,8 +40,8 @@ BOOTSTRAP_BLOCKED: <failed_check>
 
 ### 0.2 启动顺序
 
-1. 读取全部 `docs/Tickets/*.md`，按编号顺序排序。
-2. 校验每个 Ticket 的 `spec_ref`、`design_ref`、`write_scope`、acceptance 和验证命令。
+1. 读取全部 `docs/prd/specs/**/tickets/*.md`，按全局编号顺序排序。
+2. 校验每个 Ticket 的 `spec_ref`、`write_scope`、acceptance 和验证命令；存在独立设计文档时再校验 `design_ref`。
 3. 创建 `.herdr/agents/`、`.herdr/runs/`、`.herdr/reports/`。
 4. 生成四个角色文件，内容来自第 5 节与第 6、7 节：
    - `.herdr/agents/dev.role.md`
@@ -76,33 +76,33 @@ Supervisor 已写入 history.jsonl
 
 ```text
 PRD
-  → Agent 生成 specs/
-  → Human 确认 Spec 与 Design
-  → Agent 生成 docs/Tickets/
+  → Agent 生成 docs/prd/specs/<module>/spec.md
+  → Human 确认 Spec
+  → Agent 生成 docs/prd/specs/<module>/tickets/
   → Herdr Agent Loop
 ```
 
-`specs/` 是全部模块的目录，`design` 是其中一个模块。每个业务模块在自己的目录内保存 `spec.md`、`design.md` 和相关契约文件。
+`docs/prd/specs/` 是从 PRD 派生出的规格树。每个业务模块在自己的目录内保存 `spec.md` 和 `tickets/`；设计决策保存在 Spec 或 `docs/adr/`。
 
 ```text
-specs/
-├── design/
+docs/prd/specs/
+├── README.md
+├── 00-platform/
 │   ├── spec.md
-│   ├── design.md
-│   └── ...
-├── checkout/
+│   └── tickets/
+├── 01-account-admin/
 │   ├── spec.md
-│   ├── design.md
-│   └── ...
-├── cart/
-└── payments/
+│   └── tickets/
+├── 02-product-intake/
+├── 03-generation-pipeline/
+└── 04-web-app/
 ```
 
-这份文档从 Ticket 进入 `QUEUED` 开始。PRD、Spec、Design 的内部结构和生成流程由上游文档负责。
+这份文档从 Ticket 进入 `QUEUED` 开始。PRD、Spec 和 ADR 的内部结构与生成流程由上游文档负责。
 
-Human 对 Spec 与 Design 的确认属于入口条件。进入队列的 Ticket 表示对应模块已经确认，可以执行。
+Human 对 Spec 的确认属于入口条件。进入队列的 Ticket 表示对应模块已经确认，可以执行。
 
-运行时发现 Spec 或 Design 缺口时，Ticket 进入 `TICKET_BLOCKED`，由 Supervisor 将问题退回上游 Spec 负责人；更新并重新确认后，再重新进入队列。
+运行时发现 Spec 或设计决策缺口时，Ticket 进入 `TICKET_BLOCKED`，由 Supervisor 将问题退回上游 Spec 负责人；更新并重新确认后，再重新进入队列。
 
 ---
 
@@ -144,18 +144,18 @@ Supervisor
 
 ### 3.1 Ticket
 
-Ticket 是执行切片，通过 `spec_ref` 与 `design_ref` 指向需求源。
+Ticket 是执行切片，通过 `spec_ref` 指向主 Spec；需要记录独立设计依据时使用 `design_ref` 指向 ADR 或设计章节。
 
 ```yaml
 schema: ticket.v1
 id: T-104
-module: checkout
+module: 01-account-admin
 title: support coupon stacking
 priority: P1
 queue_order: 104
 
-spec_ref: specs/checkout/spec.md@3
-design_ref: specs/checkout/design.md@2
+spec_ref: docs/prd/specs/01-account-admin/spec.md@3
+design_ref: docs/adr/0001-hybrid-product-image-generation.md@1
 acceptance_refs:
   - AC-01
   - AC-02
@@ -175,25 +175,24 @@ verification:
 push_mode: branch
 ```
 
-Ticket 进入 `docs/Tickets/` 前完成以下确认：
+Ticket 进入 `docs/prd/specs/<module>/tickets/` 前完成以下确认：
 
 - `spec_ref` 指向已确认的模块 Spec。
-- `design_ref` 指向已确认的模块 Design。
+- `design_ref` 存在时指向已确认的 ADR 或设计章节。
 - acceptance 可以从 Spec 定位。
 - write_scope 与模块目录一致。
 - 验证命令可执行。
-- Human 已完成 Spec 与 Design 确认。
+- Human 已完成 Spec 确认。
 
 ### 3.2 Ticket 与 Spec 的关系
 
 | 内容 | 所在位置 |
 |---|---|
-| 需求和验收来源 | `specs/<module>/spec.md` |
-| 模块设计 | `specs/<module>/design.md` |
-| 全局 Design 模块 | `specs/design/` |
-| 执行范围和分支 | `docs/Tickets/<NN>-<slug>.md` |
+| 需求和验收来源 | `docs/prd/specs/<module>/spec.md` |
+| 设计依据 | `docs/prd/specs/<module>/spec.md` 或 `docs/adr/` |
+| 执行范围和分支 | `docs/prd/specs/<module>/tickets/<NN>-<slug>.md` |
 
-Ticket 通过引用获得上下文，Agent 在执行时读取完整 Spec 与 Design。
+Ticket 通过引用获得上下文，Agent 在执行时读取完整 Spec 与相关 ADR。
 
 ---
 
@@ -470,7 +469,7 @@ Terminal 文本用于观察，handoff 文件是状态机的输入。
   "state": "READY_FOR_TEST",
   "agent": "@dev",
   "attempt": 1,
-  "spec_ref": "specs/checkout/spec.md@3",
+  "spec_ref": "docs/prd/specs/01-account-admin/spec.md@3",
   "branch": "feat/T-104",
   "base_sha": "38b4f3a",
   "snapshot_tree": "e2b46f8c7d...",
@@ -542,8 +541,8 @@ Acceptance:
 - AC-02: <verified behavior>
 
 Ticket: T-104
-Spec: specs/checkout/spec.md@3
-Design: specs/checkout/design.md@2
+Spec: docs/prd/specs/01-account-admin/spec.md@3
+Design: docs/adr/0001-hybrid-product-image-generation.md@1
 Snapshot: <snapshot_tree>
 Test-Run: <test_run_id>
 Test-Evidence: .herdr/runs/T-104/evidence/summary.json
@@ -670,9 +669,9 @@ herdr agent read dev --source recent-unwrapped --lines 200
   "expected_state": "ASSIGNED",
   "agent": "@dev",
   "worktree": "../worktrees/repo/ticket-T-104",
-  "ticket_file": "docs/Tickets/104-<slug>.md",
-  "spec_ref": "specs/checkout/spec.md@3",
-  "design_ref": "specs/checkout/design.md@2",
+  "ticket_file": "docs/prd/specs/01-account-admin/tickets/104-<slug>.md",
+  "spec_ref": "docs/prd/specs/01-account-admin/spec.md@3",
+  "design_ref": "docs/adr/0001-hybrid-product-image-generation.md@1",
   "input_handoff": null,
   "output_handoff": ".herdr/runs/T-104/handoff.dev.json",
   "deadline": "2026-12-03T12:00:00+08:00"
@@ -752,8 +751,8 @@ You are the Supervisor for the Herdr Agent Loop.
 
 Read:
 - docs/agents/HERDR_TICKET_LOOP_OPERATIONS_SPEC.md
-- docs/Tickets/*.md
-- specs/**/*.md
+- docs/prd/specs/**/tickets/*.md
+- docs/prd/specs/**/spec.md
 - .herdr/runs/*/state.json
 
 Own:
