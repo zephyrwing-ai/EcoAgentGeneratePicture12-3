@@ -29,4 +29,4 @@
 
 HTTP 是应用内部通信协议。浏览器访问本机 Web 应用，Web 调用本地同源 API，API 和 Worker 访问数据库、对象存储和火山引擎。
 
-工程规格已派生到 `docs/specs`，按账号后台、商品录入、生成流水线和 Web App 四个模块组织。实现入口保存在 `.scratch/boxbag-image-agent/spec.md`，实现工单由 `to-tickets` 写入同目录的 `tickets/`。
+工程规格已派生到 `docs/specs`，按账号后台、商品录入、生成流水线和 Web App 四个模块组织。实现入口保存在 `.scratch/boxbag-image-agent/spec.md`，实现工单由 `to-tickets` 写入 `docs/Tickets/`。

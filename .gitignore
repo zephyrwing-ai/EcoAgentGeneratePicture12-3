@@ -1,1 +1,21 @@
 excalidraw.log
+
+# Local runtime state and credentials
+.env
+.env.*
+!.env.example
+.herdr/
+.worktrees/
+
+# JavaScript workspace
+node_modules/
+.next/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Local data and build artifacts
+.pnpm-store/
+*.log
+*.tsbuildinfo

@@ -10,13 +10,13 @@
 
 ## 0. Supervisor 自启动协议
 
-主 Agent 收到本文与 `tickets/` 后，按本节启动，不需要等待额外说明。
+主 Agent 收到本文与 `docs/Tickets/` 后，按本节启动，不需要等待额外说明。
 
 用户入口指令：
 
 ```text
-Read docs/HERDR_TICKET_LOOP_OPERATIONS_SPEC.md.
-Execute the Supervisor Self-Start protocol for tickets/*.yaml.
+Read docs/agents/HERDR_TICKET_LOOP_OPERATIONS_SPEC.md.
+Execute the Supervisor Self-Start protocol for docs/Tickets/*.md.
 Create the required Herdr panes and agents, load their role contracts, then run the ticket queue.
 Continue until the queue is empty, a stop file exists, or a ticket is escalated.
 ```
@@ -26,8 +26,8 @@ Continue until the queue is empty, a stop file exists, or a ticket is escalated.
 ```bash
 test "${HERDR_ENV:-}" = 1
 command -v herdr
-test -d tickets
-test -d specs
+test -d docs/Tickets
+test -d docs/specs
 ```
 
 任一检查失败时，主 Agent 返回：
@@ -40,7 +40,7 @@ BOOTSTRAP_BLOCKED: <failed_check>
 
 ### 0.2 启动顺序
 
-1. 读取全部 `tickets/*.yaml`，按 `queue_order` 排序。
+1. 读取全部 `docs/Tickets/*.md`，按编号顺序排序。
 2. 校验每个 Ticket 的 `spec_ref`、`design_ref`、`write_scope`、acceptance 和验证命令。
 3. 创建 `.herdr/agents/`、`.herdr/runs/`、`.herdr/reports/`。
 4. 生成四个角色文件，内容来自第 5 节与第 6、7 节：
@@ -78,7 +78,7 @@ Supervisor 已写入 history.jsonl
 PRD
   → Agent 生成 specs/
   → Human 确认 Spec 与 Design
-  → Agent 生成 tickets/
+  → Agent 生成 docs/Tickets/
   → Herdr Agent Loop
 ```
 
@@ -175,7 +175,7 @@ verification:
 push_mode: branch
 ```
 
-Ticket 进入 `tickets/` 前完成以下确认：
+Ticket 进入 `docs/Tickets/` 前完成以下确认：
 
 - `spec_ref` 指向已确认的模块 Spec。
 - `design_ref` 指向已确认的模块 Design。
@@ -191,7 +191,7 @@ Ticket 进入 `tickets/` 前完成以下确认：
 | 需求和验收来源 | `specs/<module>/spec.md` |
 | 模块设计 | `specs/<module>/design.md` |
 | 全局 Design 模块 | `specs/design/` |
-| 执行范围和分支 | `tickets/<ticket_id>.yaml` |
+| 执行范围和分支 | `docs/Tickets/<NN>-<slug>.md` |
 
 Ticket 通过引用获得上下文，Agent 在执行时读取完整 Spec 与 Design。
 
@@ -670,7 +670,7 @@ herdr agent read dev --source recent-unwrapped --lines 200
   "expected_state": "ASSIGNED",
   "agent": "@dev",
   "worktree": "../worktrees/repo/ticket-T-104",
-  "ticket_file": "tickets/T-104.yaml",
+  "ticket_file": "docs/Tickets/104-<slug>.md",
   "spec_ref": "specs/checkout/spec.md@3",
   "design_ref": "specs/checkout/design.md@2",
   "input_handoff": null,
@@ -751,8 +751,8 @@ Supervisor 先读取已有状态与 handoff，再决定是否重新提示 Agent�
 You are the Supervisor for the Herdr Agent Loop.
 
 Read:
-- docs/HERDR_TICKET_LOOP_OPERATIONS_SPEC.md
-- tickets/*.yaml
+- docs/agents/HERDR_TICKET_LOOP_OPERATIONS_SPEC.md
+- docs/Tickets/*.md
 - specs/**/*.md
 - .herdr/runs/*/state.json
 

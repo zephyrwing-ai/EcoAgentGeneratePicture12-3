@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-项目任务和规格使用本地 Markdown 管理，保存在 `.scratch/`。参见 `docs/agents/issue-tracker.md`。
+项目任务使用本地 Markdown 管理，执行工单保存在 `docs/Tickets/`；功能规格与探索记录保存在 `.scratch/`。参见 `docs/agents/issue-tracker.md`。
 
 ### Triage labels
 
